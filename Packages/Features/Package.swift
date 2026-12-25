@@ -52,6 +52,8 @@ let package = Package(
         .target(
             name: "Features",
             dependencies: [
+                .product(name: "MediaContainers", package: "Core"),
+                .product(name: "Sport", package: "Core"),
                 "ParentalControls", "Flows",
                 "Core", "DesignSystem", "JellyfinKit", "Playback", "PlaylistKit", "PortalKit",
                 "RatingsKit", "SecondScreen", "ProfileKit", "Household", "Trailer",
@@ -66,6 +68,10 @@ let package = Package(
             // Why `DesignSystem` does not go along is stated in the roadmap under AP32.
             swiftSettings: [.defaultIsolation(MainActor.self)]),
         .testTarget(
-            name: "FeaturesTests", dependencies: ["Features", "Flows", "SourceProbe"]),
+            name: "FeaturesTests",
+            dependencies: [
+                .product(name: "MediaContainers", package: "Core"),
+                .product(name: "Sport", package: "Core"), "Features", "Flows", "SourceProbe",
+            ]),
     ]
 )

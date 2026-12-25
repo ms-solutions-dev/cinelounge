@@ -89,7 +89,7 @@ struct StartChoiceTests {
 @Suite("The start choice at startup")
 struct StartupTests {
 
-    static func sharedStore() -> SecureStore { SecureStore(service: "probe.\(UUID().uuidString)") }
+    static func sharedStore() -> any KeyValueStore { InMemoryStore() }
 
     @Test("An open profile is taken over at start")
     func openProfile() {

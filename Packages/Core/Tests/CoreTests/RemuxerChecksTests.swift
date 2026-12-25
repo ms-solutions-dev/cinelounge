@@ -4,6 +4,7 @@ import Network
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The repackager check of 2026-09-27 as permanent guards.**
 ///

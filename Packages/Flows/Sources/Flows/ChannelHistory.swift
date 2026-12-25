@@ -115,9 +115,9 @@ public final nonisolated class ChannelHistory: @unchecked Sendable {
         var list = entries.filter { $0.name != name }
         list.insert(ContentEntryRecord(name: name, timestamp: now), at: 0)
         RecordSheet.write(Array(list.prefix(Self.length)), under: bucket, in: store)
-        // **The history travels along** (``ProfileKit/DocumentPreference``, 2026-09-28) — pushed up straight away,
-        // so that the other device shows it in "Continue Watching".
-        SyncCall.call(.byHand)
+        // **The history travels along** (``ProfileKit/DocumentPreference``, 2026-09-28) — pushed up as soon
+        // as the zapping is over, so that the other device shows it in "Continue Watching".
+        SyncCall.callWhenSettled(.byHand)
     }
 
     /// **Only what has been read back is deleted** (decision 2; Live check, finding 3,

@@ -166,29 +166,124 @@ struct PositionLedgerTests {
         #expect(ledger.journal.first?.event == .senderGewaehlt(list: "l", channels: "s1"))
     }
 
-    @Test("Acknowledging takes from the front")
-    func acknowledgeTakesFromFront() {
+    @Test("Acknowledging strikes what was sent and nothing booked since")
+    func acknowledgeStrikesTheSent() {
         var ledger = StillLedger()
         ledger.record(.senderGewaehlt(list: "l", channels: "a"), on: now)
-        ledger.record(.senderGewaehlt(list: "l", channels: "b"), on: now)
-        ledger.record(.senderGewaehlt(list: "l", channels: "c"), on: now)
+        ledger.record(.titlePosition(title: "t", location: 100, duration: 900), on: now)
+        let sent = ledger.journal
 
-        ledger.acknowledge(2)
+        // Playback keeps booking while the upload runs — and replaces the entry in the middle.
+        ledger.record(.titlePosition(title: "t", location: 110, duration: 900), on: now + 10)
+        ledger.acknowledge(sent)
 
-        #expect(ledger.journal.count == 1)
-        #expect(ledger.journal[0].event == .senderGewaehlt(list: "l", channels: "c"))
+        #expect(ledger.journal.map(\.event) == [.titlePosition(title: "t", location: 110, duration: 900)])
         // The state stays as it is — what is acknowledged is the mail, not the truth.
-        #expect(ledger.state.lastChannel["l"] == "c")
+        #expect(ledger.state.lastChannel["l"] == "a")
     }
 
-    @Test("Acknowledging more than there is empties the outbox without crashing")
-    func acknowledgePastTheEnd() {
+    @Test("A running title takes up one entry, not one every ten seconds")
+    func runningTitleKeepsOneEntry() {
         var ledger = StillLedger()
-        ledger.record(.senderGewaehlt(list: "l", channels: "a"), on: now)
+        ledger.record(.senderfavorit(key: "nordlicht", true), on: now)
+        for step in 1...200 {
+            ledger.record(
+                .titlePosition(title: "t", location: Double(step) * 10, duration: 5400),
+                on: now + Double(step) * 10)
+        }
 
-        ledger.acknowledge(99)
+        #expect(ledger.journal.count == 2)
+        #expect(ledger.journal.first?.event == .senderfavorit(key: "nordlicht", true))
+    }
 
-        #expect(ledger.journal.isEmpty)
+    // MARK: - Was von außen kommt
+
+    @Test("An arriving state does not take away what has not been sent")
+    func arrivalKeepsTheUnsent() {
+        var ledger = StillLedger()
+        ledger.record(.senderfavorit(key: "nordlicht", true), on: now)
+        ledger.record(.titlePosition(title: "here", location: 111, duration: 900), on: now)
+        ledger.record(.senderreihenfolge(groups: ["b", "a"], hidden: ["c"]), on: now)
+
+        var arriving = StateRecording(channelFavorites: ["suedwind"])
+        arriving.apply(.titlePosition(title: "there", location: 300, duration: 900), on: now)
+        ledger.adopt(arriving)
+
+        #expect(ledger.state.channelFavorites == ["nordlicht", "suedwind"])
+        #expect(ledger.state.titlePositions["here"]?.location == 111)
+        #expect(ledger.state.titlePositions["there"]?.location == 300)
+        #expect(ledger.state.hiddenGroups == ["c"])
+        #expect(ledger.journal.count == 3)
+    }
+
+    @Test("For the same title the younger position wins, a favourite mark survives")
+    func youngerPositionWins() {
+        var ledger = StillLedger()
+        ledger.record(.titelfavorit(title: "t", true), on: now)
+        ledger.record(.titlePosition(title: "t", location: 111, duration: 900), on: now)
+
+        var arriving = StateRecording()
+        arriving.apply(.titlePosition(title: "t", location: 500, duration: 900), on: now + 60)
+        ledger.adopt(arriving)
+
+        #expect(ledger.state.titlePositions["t"]?.location == 500)
+        #expect(ledger.state.titlePositions["t"]?.favorite == true)
+        #expect(ledger.state.titlePositions["t"]?.recent == now + 60)
+    }
+
+    /// The cloud record has no field for the series.
+    @Test("The remembered series survives an arrival")
+    func seriesSurvives() {
+        var ledger = StillLedger()
+        ledger.record(.titlePosition(title: "e1", location: 111, duration: 900), on: now)
+        ledger.record(
+            .profileCard(title: "e1", name: "Folge 1", kind: .episode, image: nil, series: "s1"), on: now)
+        ledger.acknowledge(ledger.journal)
+
+        var arriving = StateRecording()
+        arriving.apply(.titlePosition(title: "e1", location: 200, duration: 900), on: now + 60)
+        ledger.adopt(arriving)
+
+        #expect(ledger.state.titlePositions["e1"]?.location == 200)
+        #expect(ledger.state.titlePositions["e1"]?.series == "s1")
+    }
+
+    @Test("Rekeying a list takes the outbox along")
+    func rekeyMovesTheOutbox() {
+        var ledger = StillLedger()
+        ledger.record(.senderGewaehlt(list: "old", channels: "old#1"), on: now)
+        ledger.record(.titlePosition(title: "old#7", location: 111, duration: 900), on: now)
+        ledger.rekey(from: "old", after: "new")
+        ledger.adopt(StateRecording())
+
+        #expect(ledger.state.lastChannel == ["new": "new#1", "": "new#1"])
+        #expect(ledger.state.titlePositions.keys.sorted() == ["new#7"])
+    }
+
+    @Test("Many writers at once lose no entry")
+    func writersDoNotOverwriteEachOther() async {
+        let store = InMemoryStore()
+        await withTaskGroup(of: Void.self) { group in
+            for number in 0..<100 {
+                group.addTask {
+                    StillLedger.change(in: store, forItem: "p") {
+                        $0.record(.senderfavorit(key: "k\(number)", true))
+                    }
+                }
+            }
+        }
+        #expect(StillLedger.read(from: store, forItem: "p").state.channelFavorites.count == 100)
+    }
+
+    /// The outbox of earlier versions was never emptied. Replaying it would put old marks over
+    /// newer ones from another device.
+    @Test("The outbox of an earlier version is left behind")
+    func oldOutboxIsNotReplayed() throws {
+        let store = InMemoryStore()
+        try store.set(
+            #"{"journal":[{"ereignis":{"senderfavorit":{"schluessel":"alt","_1":true}},"zeit":0}],"stand":{}}"#,
+            for: StillLedger.key(forItem: "p"))
+        #expect(StillLedger.read(from: store, forItem: "p").journal.isEmpty)
     }
 
     // MARK: - Ablage

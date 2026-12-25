@@ -2,12 +2,16 @@ import Core
 import Flows
 import Foundation
 import PlaylistKit
+import Sport
 import Testing
 
 @testable import FeaturesPhone
 
-/// The schedule: three sections, two filters, a star — and the difference between
+/// The schedule: rail, list, one chip row, a star — and the difference between
 /// "no sports today" and "nobody has looked".
+///
+/// **Since AP96 built like the TV** (variant B): the split, the chips and the station order
+/// come from ``Flows/SportsSchedule``; what is tested here is that the phone model uses them.
 @Suite("Schedule")
 struct ScheduleBehaviorTests {
 
@@ -23,13 +27,19 @@ struct ScheduleBehaviorTests {
 
     private static func model(
         _ events: [SportEvent], watchlist: SportReminderListStore? = nil,
-        names: @escaping @MainActor (String) -> String = { $0 }
+        stations: @escaping @MainActor (SportEvent) -> [ChannelVariants.VariantGroup] = { _ in [] }
     ) async -> SportModel {
         await MainActor.run {
             SportModel(
                 source: ScheduleSource(events: events, broadcasts: 100),
-                noteStore: watchlist ?? Self.noteStore(), names: names)
+                noteStore: watchlist ?? Self.noteStore(), stations: stations)
         }
+    }
+
+    private static func channel(_ id: String, name: String, epg: String) -> Channel {
+        Channel(
+            id: id, name: name, streamURL: URL(string: "http://x/\(id)")!, playlistID: "l",
+            group: "DE", epgID: epg)
     }
 
     /// The note pad **in working memory** — the default would read the file store and the
@@ -42,11 +52,12 @@ struct ScheduleBehaviorTests {
         SportReminderListStore(store: store, profile: { nil }, keychain: nil, old: nil)
     }
 
-    // MARK: - Die drei Abschnitte
+    // MARK: - Rail and list
 
-    @Test("Now, soon and later are kept apart")
+    /// **The shared split** (AP96): running on the rail, soon and later in "Up next".
+    @Test("Running goes on the rail, soon and later into the list")
     @MainActor
-    func threeSections() async {
+    func railAndList() async {
         let now = Date()
         let model = await Self.model([
             Self.event("Running", start: now.addingTimeInterval(-1800)),
@@ -55,25 +66,27 @@ struct ScheduleBehaviorTests {
         ])
         await model.load(um: now)
 
-        let segments = model.segments(um: now)
-        #expect(segments.map(\.kind) == [.runningNow, .equal, .later])
-        #expect(segments.allSatisfy { $0.count == 1 })
+        let division = model.division(um: now)
+        #expect(model.rail(of: division).cards.map(\.title) == ["Running"])
+        #expect(model.list(of: division).map(\.title) == ["Soon", "Later"])
     }
 
-    /// A heading over nothing is not information but a construction site.
-    @Test("An empty section does not appear at all")
+    /// **Nothing running, no rail** — Max's decision: the list gets the screen.
+    @Test("Without a running match there is no rail")
     @MainActor
-    func emptySectionsDropOut() async {
+    func noRailWithoutRunning() async {
         let now = Date()
         let model = await Self.model([
             Self.event("Later", start: now.addingTimeInterval(5 * 3600))
         ])
         await model.load(um: now)
-        #expect(model.segments(um: now).map(\.kind) == [.later])
+        let division = model.division(um: now)
+        #expect(model.rail(of: division).cards.isEmpty)
+        #expect(model.list(of: division).map(\.title) == ["Later"])
     }
 
     /// The schedule is a question about this evening, not a chronicle.
-    @Test("What is over appears in no section")
+    @Test("What is over appears neither on the rail nor in the list")
     @MainActor
     func pastDropsOut() async {
         let now = Date()
@@ -81,7 +94,27 @@ struct ScheduleBehaviorTests {
             Self.event("Over", start: now.addingTimeInterval(-4 * 3600), duration: 3600)
         ])
         await model.load(um: now)
-        #expect(model.segments(um: now).isEmpty)
+        #expect(model.division(um: now) == .empty)
+    }
+
+    /// **At most eight cards, then "All running"** — which puts every running match into the
+    /// list and takes the rail away.
+    @Test("Nine running matches: eight cards and the card “All running”")
+    @MainActor
+    func railLimit() async {
+        let now = Date()
+        let model = await Self.model(
+            (0..<9).map { Self.event("Match \($0)", start: now.addingTimeInterval(Double(-60 * ($0 + 1)))) })
+        await model.load(um: now)
+
+        let rail = model.rail(of: model.division(um: now))
+        #expect(rail.cards.count == 8)
+        #expect(rail.endsWithAllCard)
+
+        model.select(.running)
+        let division = model.division(um: now)
+        #expect(model.rail(of: division).cards.isEmpty)
+        #expect(model.list(of: division).count == 9)
     }
 
     // MARK: - Leer ist nicht gleich leer
@@ -102,15 +135,26 @@ struct ScheduleBehaviorTests {
     func withDownloadsWithoutSports() async {
         let model = SportModel(source: ScheduleSource(events: [], broadcasts: 26433))
         await model.load()
-        #expect(model.state == .empty)
+        #expect(model.state == .noSport)
+    }
+
+    /// Gegenprüfung SOLL-10: a cache that holds nothing of today says the guide is old — not
+    /// "no sport today".
+    @Test("A store without anything today says the guide is old")
+    @MainActor
+    func withDownloadsOutsideTheWindow() async {
+        let model = SportModel(source: ScheduleSource(events: [], broadcasts: 26433, inWindow: 0))
+        await model.load()
+        #expect(model.state == .noWindow)
     }
 
     // MARK: - Filter
 
-    /// A chip with a number that has less behind it is false information.
-    @Test("Each chip row counts across the respective other filter")
+    /// **One chip row with numbers, the channel row is gone** (AP96): All, then one chip per
+    /// sport — and a press delivers what the number promised.
+    @Test("One chip row: All and one per sport, each with its number")
     @MainActor
-    func chipsCountAcrossOtherFilter() async {
+    func oneChipRow() async {
         let now = Date()
         let model = await Self.model(
             [
@@ -120,12 +164,23 @@ struct ScheduleBehaviorTests {
             ])
         await model.load(um: now)
 
-        #expect(model.sports.first { $0.kind == .football }?.count == 2)
+        let chips = model.chips(um: now)
+        #expect(chips.first == SportsSchedule.ChipCount(chip: .all, count: 3))
+        #expect(chips.contains(SportsSchedule.ChipCount(chip: .kind(.football), count: 2)))
+        #expect(chips.contains(SportsSchedule.ChipCount(chip: .kind(.tennis), count: 1)))
 
-        model.select(channels: "a")
-        // On channel A one football match is on, not two.
-        #expect(model.sports.first { $0.kind == .football }?.count == 1)
-        #expect(model.filtered.count == 2)
+        model.select(.kind(.football))
+        #expect(model.filtered(um: now).count == 2)
+    }
+
+    /// A switch with one position is none: with a single sport no sport chip.
+    @Test("With a single sport there is no sport chip")
+    @MainActor
+    func singleSportNoChip() async {
+        let now = Date()
+        let model = await Self.model([Self.event("Game", start: now)])
+        await model.load(um: now)
+        #expect(model.chips(um: now).map(\.chip) == [.all])
     }
 
     @Test("A second press on the same chip lifts the filter")
@@ -135,29 +190,56 @@ struct ScheduleBehaviorTests {
         let model = await Self.model([Self.event("Game", start: now)])
         await model.load(um: now)
 
-        model.select(sportKind: .football)
-        #expect(model.sportKind == .football)
-        model.select(sportKind: .football)
-        #expect(model.sportKind == nil)
+        model.select(.kind(.football))
+        #expect(model.filter == .kind(.football))
+        model.select(.kind(.football))
+        #expect(model.filter == .all)
+    }
+
+    /// **Entering stands on "All"** (requirement 2026-08-16, Gegenprüfung SOLL-13); a reload
+    /// inside the visit keeps the chip and falls back when nothing stands behind it any more.
+    @Test("Entering sets All, a reload keeps the chip, an empty one falls back (K6)")
+    @MainActor
+    func chipOnEnteringAndReload() async {
+        let now = Date()
+        let game = Self.event("Game", kind: .football, start: now.addingTimeInterval(600))
+        let match = Self.event("Match", kind: .tennis, start: now.addingTimeInterval(900))
+        let model = await Self.model([game, match])
+        await model.load(um: now)
+
+        model.select(.kind(.tennis))
+        await model.load(um: now)
+        #expect(model.filter == .kind(.tennis))
+        model.enter()
+        #expect(model.filter == .all)
+
+        model.select(.mine)
+        await model.load(um: now)
+        #expect(model.filter == .all)
     }
 
     // MARK: - Der Merkzettel
 
     /// **Bookmarked items stand at the top of their section** — and not in a section of their own: A
     /// bookmarked match that is running would otherwise appear twice on the same screen.
-    @Test("Bookmarked items sit at the top of their section")
+    ///
+    /// **And not across parts** (AP96, M2): a remembered match in the evening does not jump
+    /// over the one running right now.
+    @Test("Bookmarked items sit at the top of their part, not above the running ones (M2)")
     @MainActor
     func bookmarkedStaysOnTop() async {
         let now = Date()
+        let running = Self.event("Running", start: now.addingTimeInterval(-600))
         let early = Self.event("Early", start: now.addingTimeInterval(2 * 3600))
         let late = Self.event("Late", start: now.addingTimeInterval(4 * 3600))
 
-        let model = await Self.model([early, late])
+        let model = await Self.model([running, early, late])
         await model.load(um: now)
         model.toggleMatch(late)
 
-        let later = model.segments(um: now).first { $0.kind == .later }
-        #expect(later?.events.map(\.title) == ["Late", "Early"])
+        let division = model.division(um: now)
+        #expect(division.running.map(\.title) == ["Running"])
+        #expect(division.later.map(\.title) == ["Late", "Early"])
     }
 
     /// A star that expires on exit promises something and does not keep it. It is read
@@ -199,9 +281,9 @@ struct ScheduleBehaviorTests {
     }
 
     /// **Following a club, as on the TV** (B5, 2026-09-26) — all its matches are
-    /// thereby remembered, and the "Bookmarked" filter shows them; "Occupied" only what the
-    /// online source occupies (B6).
-    @Test("Follow club, Bookmarked and Occupied filter like on the TV")
+    /// thereby remembered, and the chip "Mine" shows them with their number. "Confirmed" is
+    /// gone since AP96: the seal stays on the row, the chip filtered almost nothing.
+    @Test("Follow club and the chip “Mine” like on the TV")
     @MainActor
     func followingAndFiltering() async {
         let now = Date()
@@ -215,28 +297,43 @@ struct ScheduleBehaviorTests {
         model.episode(club: "DEMIRBAHCE")
         #expect(model.isBookmarked(taken) && model.isBookmarked(secondOne))
         #expect(!model.isBookmarked(other))
-        #expect(model.count(.bookmarked) == 2)
-        #expect(model.count(.taken) == 1)
+        #expect(model.chips(um: now).contains(SportsSchedule.ChipCount(chip: .mine, count: 2)))
 
-        model.select(rememberFilter: .bookmarked)
-        #expect(Set(model.filtered.map(\.id)) == [taken.id, secondOne.id])
-        model.select(rememberFilter: .taken)
-        #expect(model.filtered.map(\.id) == [taken.id])
-        model.select(rememberFilter: .taken)
-        #expect(model.rememberFilter == .all)
-        #expect(model.filtered.count == 3)
+        model.select(.mine)
+        #expect(Set(model.filtered(um: now).map(\.id)) == [taken.id, secondOne.id])
+        model.select(.mine)
+        #expect(model.filter == .all)
+        #expect(model.filtered(um: now).count == 3)
     }
 
-    // MARK: - Fassungen
+    // MARK: - Stations (AP96, S4, S5)
 
-    /// Eleven "channels" are usually one channel in eleven versions — one row, not eleven.
-    @Test("Further versions are counted, not listed")
-    func otherVersions() {
+    /// **Feeds are bundled into stations, and a tap decides by their number**: none says why,
+    /// one plays its best feed, several open the sheet. Until AP96 the phone counted
+    /// identifiers as "versions" and played the first one.
+    @Test("A tap: no station is silent, one plays the best feed, several choose (S4, S5)")
+    @MainActor
+    func tapByStations() async throws {
         let now = Date()
-        let multiple = Self.event(
-            "Derby", start: now, channels: ["a", "b", "c", "d"])
-        #expect(SportModel.otherVersions(multiple) == 3)
-        #expect(SportModel.otherVersions(Self.event("Single", start: now)) == 0)
+        let sd = Self.channel("ahorn-sd", name: "Ahorn Sport SD", epg: "ahorn.de")
+        let hd = Self.channel("ahorn-hd", name: "Ahorn Sport HD", epg: "ahorn.de")
+        let birke = Self.channel("birke", name: "Birke Sport", epg: "birke.de")
+        let none = Self.event("Nowhere", start: now, channels: ["gone.de"])
+        let one = Self.event("Ahorn only", start: now, channels: ["ahorn.de"])
+        let two = Self.event("Both", start: now, channels: ["ahorn.de", "birke.de"])
+        let board = ["ahorn.de": [sd, hd], "birke.de": [birke]]
+        let model = await Self.model([none, one, two]) { event in
+            ChannelVariants.bundles(event.epgIDs.flatMap { board[$0] ?? [] })
+        }
+        await model.load(um: now)
+
+        #expect(model.stations(of: one).count == 1)
+        #expect(model.stations(of: one).first?.bundle.count == 2, "two feeds, one station")
+        #expect(model.tap(none) == .silent)
+        #expect(model.silentTap == none.id)
+        #expect(model.tap(one) == .play(hd))
+        #expect(model.silentTap == nil)
+        #expect(model.tap(two) == .choose)
     }
 
     // MARK: - Das Fenster (AP58 R5, Befund L4: das des Fernsehers)
@@ -275,7 +372,7 @@ struct ScheduleBehaviorTests {
                     Self.event("Day after tomorrow", start: now.addingTimeInterval(30 * 3600)),
                 ], broadcasts: 100))
         await model.load(um: now)
-        #expect(model.filtered.map(\.title) == ["Early game"])
+        #expect(model.filtered(um: now).map(\.title) == ["Early game"])
     }
 
     /// **It is re-read on the full hour** — the beat at which the reading window jumps.
@@ -306,12 +403,12 @@ struct ScheduleBehaviorTests {
                     Self.event("Match", kind: .tennis, start: now.addingTimeInterval(900)),
                 ], broadcasts: 100),
             loadSelection: { SportFilterSettings.load(from: bucket) })
-        model.select(sportKind: .tennis)
+        model.select(.kind(.tennis))
         await model.load(um: now)
 
-        #expect(model.sports.map(\.kind) == [.football])
-        #expect(model.sportKind == nil, "a disabled choice drops out")
-        #expect(model.filtered.map(\.title) == ["Game"], "and the row too")
+        #expect(model.chips(um: now).map(\.chip) == [.all], "one sport left — no sport chip")
+        #expect(model.filter == .all, "a disabled choice drops out")
+        #expect(model.filtered(um: now).map(\.title) == ["Game"], "and the row too")
     }
 
     private static func time(tag: Int, hour: Int) -> Date? {
@@ -332,6 +429,7 @@ struct ScheduleBehaviorTests {
 private struct ScheduleSource: ChannelListingSource {
     let events: [SportEvent]
     let broadcasts: Int
+    var inWindow: Int?
     let ledger = QueryLedger()
 
     actor QueryLedger {
@@ -347,6 +445,6 @@ private struct ScheduleSource: ChannelListingSource {
         return events
     }
     func downloadsState() async -> ProgrammeState {
-        ProgrammeState(broadcasts: broadcasts, recent: broadcasts > 0 ? Date() : nil)
+        ProgrammeState(broadcasts: broadcasts, recent: broadcasts > 0 ? Date() : nil, inWindow: inWindow)
     }
 }

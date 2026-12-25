@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// A bookmark list for club, competition and single match — and a store per profile
 /// (decision 27, B5).

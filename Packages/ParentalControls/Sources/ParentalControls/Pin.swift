@@ -82,6 +82,7 @@ public struct Pin: Sendable {
         try? store.set(Self.digest(from: digits, salt: salt), for: key(Self.digestKey))
         try? store.set(
             String(Date().timeIntervalSince1970), for: key(Self.changedKey))
+        attempts.clear()
         return true
     }
 
@@ -90,7 +91,16 @@ public struct Pin: Sendable {
     /// **Without a set PIN the answer is `false` and not `true`.** An unassigned PIN must not
     /// open any door — otherwise the lock would stand open as soon as someone switches it on
     /// without assigning one.
+    ///
+    /// **After ten failures in a row it refuses for a minute** — see ``Core/PinAttempts``.
     public func matches(_ digits: String) -> Bool {
+        guard isSet else { return compares(digits) }
+        return attempts.check { compares(digits) }
+    }
+
+    private var attempts: PinAttempts { PinAttempts(store: store, pin: Self.digestKey) }
+
+    private func compares(_ digits: String) -> Bool {
         guard let digest, let salt = try? store.value(for: key(Self.saltKey)) else {
             Diagnose.hint(.parentalControls, "PIN lock: check without a PIN set")
             return false
@@ -118,6 +128,7 @@ public struct Pin: Sendable {
         for basis in [Self.digestKey, Self.saltKey, Self.changedKey] {
             try? store.remove(key(basis))
         }
+        attempts.clear()
     }
 
     /// Whether an input has the form of a PIN.

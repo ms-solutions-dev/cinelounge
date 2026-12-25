@@ -172,8 +172,11 @@ enum TileArtwork {
 
     static func secondaryLine(_ title: MediaItem) -> String? {
         if title.kind == .episode {
-            if let identifier = title.episodeIdentifier { return identifier }
-            return title.title
+            let line = title.episodeIdentifier ?? title.title
+            // **A due episode says so** (AP95): without a bar the tile would look like a
+            // finished one, or like one never touched.
+            if title.isNextUp == true { return "\(line) · \(AppLanguageSetting.word("common.nextUp"))" }
+            return line
         }
         return title.year.map(String.init)
     }

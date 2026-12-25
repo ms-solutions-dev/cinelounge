@@ -23,8 +23,8 @@ struct ProfileModelTests {
 
     private static let server = URL(string: "https://haus-a.example/")!
 
-    private static func setup() -> (ProfileModel, SecureStore, InMemoryStore) {
-        let sharedStore = SecureStore(service: "probe.\(UUID().uuidString)")
+    private static func setup() -> (ProfileModel, any KeyValueStore, InMemoryStore) {
+        let sharedStore = InMemoryStore()
         let bucket = InMemoryStore()
         return (ProfileModel(keychain: sharedStore, store: bucket), sharedStore, bucket)
     }

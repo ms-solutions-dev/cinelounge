@@ -139,7 +139,7 @@ struct ChildTargetsPhoneTests {
 
     @Test("The person sheet gets management only where it is allowed")
     func sheetWired() throws {
-        let placeholder = try SourceText.read("TabPlaceholder.swift", in: .featuresPhone)
+        let placeholder = try SourceText.screenHosts()
         #expect(placeholder.contains("isManageable: model.isManageable"))
         let sheet = try SourceText.read("AccountSwitchSheet.swift", in: .featuresPhone)
         #expect(sheet.contains("if isManageable { administration }"))

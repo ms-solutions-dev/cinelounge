@@ -47,34 +47,10 @@ extension Diagnostics {
         playbackStep(step(), since: start)
     }
 
-    /// The two lines in the profile sheet that only the TV knows.
-    ///
-    /// **The switches belong in the header** (F-009, 2026-09-03): the viewer
-    /// switched engine and decoder between two channels, and which finding belonged to
-    /// which state could only be reconstructed from the switch lines in
-    /// between.
-    static var playbackLines: [String] {
-        [
-            "Live engine: \(LiveEngineChoice.load(from: SecureStore()).rawValue), "
-                + "own decoder: \(HardwareVideoDecoder.enabled ? "on" : "off")",
-            "iCloud environment: \(icloudEnvironment ?? "unknown")",
-        ]
-    }
-
     /// The CloudKit environment of this build — set when the cloud is connected.
     ///
     /// **In the header because it has to be the same on both devices** (2026-09-28): the
     /// TV from the cable talked to "Development", the phone from TestFlight to
     /// "Production", and no report said so — a profile share simply arrived empty.
     nonisolated(unsafe) public static var icloudEnvironment: String?
-
-    /// The profile sheet including engine and decoder — see ``reportHeader(extras:)``.
-    public static func reportHeader() -> [String] {
-        reportHeader(extras: playbackLines)
-    }
-
-    /// The state marker including engine and decoder — see ``noteLaunch(extras:)``.
-    public static func noteLaunch() {
-        noteLaunch(extras: playbackLines)
-    }
 }

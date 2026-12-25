@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Sport
 
 /// Fetches the scheduled matches — the kickoff-time source of the schedule.
 ///
@@ -110,20 +111,32 @@ public struct SportFixtureSource: Sendable {
         let harvested = await inParallel { competition in
             await self.espn(competition, days: stamp)
         }
-        var counter = FixtureTally(source: .espn, days: stamp.count)
+        var counter = FixtureTally(source: .espn, days: max(days, 1))
         var found: [SportFixture] = []
+        var seen: Set<String> = []
         for competition in SportCompetition.all {
             guard let harvest = harvested[competition.path] else { continue }
             counter.set(harvest.finding, forItem: competition.path)
-            found.append(contentsOf: harvest.fixtures)
+            // The buffer day can overlap with the first day of the reach; the store keeps one
+            // row per identifier anyway, the count should not double either.
+            found.append(contentsOf: harvest.fixtures.filter { seen.insert($0.id).inserted })
         }
 
         guard counter.hasAnswered == 0 else {
             return Outcome(fixtures: found, counter: counter)
         }
         // ESPN is completely silent. Only now the fallback.
-        return await fallback(days: stamp.count)
+        return await fallback(days: max(days, 1))
     }
+
+    /// How many days **before** the first day are asked as well (AP96, M8).
+    ///
+    /// ESPN counts its days the American way: the answer for `dates=20261205` carries games at
+    /// `2026-12-06T00:30Z` and `03:00Z`. The stamps are formed in the device's time zone, so a
+    /// sync on 06.12. at 00:10 asked for the 6th, 7th and 8th — and because the store deletes
+    /// all fixtures of the source before saving, the NBA, MLS and Brasileirão games of that very
+    /// night were gone. One day of buffer brings them back with every sync.
+    public static let bufferDays = 1
 
     /// One competition, all its days.
     private func espn(
@@ -184,7 +197,8 @@ public struct SportFixtureSource: Sendable {
                 + "\(competition.path)/scoreboard?dates=\(day)")
     }
 
-    /// "20260829" for each of the days — the calendar of the device's time zone.
+    /// "20260829" for each of the days — the calendar of the device's time zone, starting
+    /// ``bufferDays`` before the first day.
     static func dayStamps(from start: Date, days: Int, timeZone: TimeZone) -> [String] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -192,7 +206,7 @@ public struct SportFixtureSource: Sendable {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
         formatter.dateFormat = "yyyyMMdd"
-        return (0..<max(days, 1)).compactMap {
+        return (-bufferDays..<max(days, 1)).compactMap {
             calendar.date(byAdding: .day, value: $0, to: start).map(formatter.string(from:))
         }
     }

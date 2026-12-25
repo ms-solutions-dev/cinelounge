@@ -13,8 +13,8 @@ import Testing
 @Suite("Who is watching? — shared rule")
 struct ProfilePickerTests {
 
-    private func administration() -> (ProfileManagement, SecureStore) {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+    private func administration() -> (ProfileManagement, any KeyValueStore) {
+        let secureStore = InMemoryStore()
         let administration = ProfileManagement(
             keychain: secureStore, store: InMemoryStore(), cloud: { nil },
             startStore: UserDefaults(suiteName: "probe.\(UUID().uuidString)")!)

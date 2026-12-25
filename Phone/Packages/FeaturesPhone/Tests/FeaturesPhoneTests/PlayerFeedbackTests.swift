@@ -232,7 +232,7 @@ struct PlayerFeedbackTests {
     @Test("The clock restarts with the board and the grip")
     @MainActor
     func watchIsWired() throws {
-        let view = try Self.code("SpielerView.swift")
+        let view = try Self.code("PlayerView.swift")
         #expect(
             view.contains("isVisible: model.isBarVisible, settled: model.settled, touches: touches")
         )
@@ -247,7 +247,7 @@ struct PlayerFeedbackTests {
 
     @Test("The board is announced, and what is not laid out is hidden")
     func voiceOverActive() throws {
-        let view = try Self.code("SpielerView.swift")
+        let view = try Self.code("PlayerView.swift")
         #expect(view.contains("AccessibilityNotification.Announcement("))
         #expect(view.contains("StallWording.key(model.stallFinding)"))
         #expect(!view.contains(".feedback(.stillstand)\n"))

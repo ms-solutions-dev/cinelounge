@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Audio on its way from the transport stream into a packet for CoreMedia.
 ///

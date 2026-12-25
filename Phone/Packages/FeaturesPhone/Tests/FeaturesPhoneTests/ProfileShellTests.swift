@@ -19,7 +19,7 @@ struct ProfileShellTests {
 
     @MainActor
     private struct Build {
-        let sharedStore: SecureStore
+        let sharedStore: any KeyValueStore
         let listen: PlaylistStore
         let parameters: UserDefaults
         let ledger = InMemoryStore()
@@ -27,7 +27,7 @@ struct ProfileShellTests {
 
         init() {
             let name = "probe.\(UUID().uuidString)"
-            sharedStore = SecureStore(service: name)
+            sharedStore = InMemoryStore()
             listen = PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore())
             parameters = UserDefaults(suiteName: name) ?? .standard
             state = SetupState(

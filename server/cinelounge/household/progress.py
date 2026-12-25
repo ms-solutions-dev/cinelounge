@@ -25,6 +25,10 @@ DONE_AT = 0.95
 # Below this nothing was started — somebody merely looked in briefly.
 STARTED_AFTER_S = 30.0
 
+# How long a due next episode stays in "continue watching" (AP95). The
+# owner's choice, 06.12.2026: thirty days after the series was last watched.
+NEXT_UP_FOR_S = 30 * 24 * 60 * 60.0
+
 
 def _hinaus(z: Any) -> dict[str, Any]:
     duration = float(z["duration_s"] or 0)
@@ -49,6 +53,7 @@ def _hinaus(z: Any) -> dict[str, Any]:
         "remaining_s": round(duration - pos) if duration > 0 else None,
         "watched": bool(z["watched"]),
         "favorite": bool(z["favorite"]),
+        "next_up": bool(z["next_up"]),
         "changed": z["changed"],
     }
 
@@ -74,11 +79,18 @@ class Progress:
         duration_s: float | None = None,
         watched: bool | None = None,
         favorite: bool | None = None,
+        next_up: bool | None = None,
     ) -> dict[str, Any]:
         """Whatever is not sent along stays as it is.
 
         The Apple TV reports only its position every ten seconds, and a call
         that reset the favourite flag while doing so would be a trap.
+
+        **`next_up` clears itself** once the episode is really started or
+        watched (AP95): from then on it is an ordinary row of "continue
+        watching", or none at all. On a row that is already watched the app
+        sets it on purpose — "the series is watched up to here" (`waiting`) —
+        and only a new position clears it there.
         """
         now = time.time()
         with self.store.connect() as v:
@@ -101,10 +113,23 @@ class Progress:
                 ("duration_s", duration_s),
                 ("watched", None if watched is None else int(watched)),
                 ("favorite", None if favorite is None else int(favorite)),
+                ("next_up", None if next_up is None else int(next_up)),
             ):
                 if value is not None:
                     fields.append(name + " = ?")
                     values.append(value)
+
+            # A real start clears the mark — not the credits: the player keeps
+            # reporting its position there, and a report at 97 % would wipe the
+            # "watched up to here" the app set a moment before.
+            im_abspann = bool(
+                position_s is not None and duration_s and position_s / duration_s >= DONE_AT
+            )
+            if next_up is None and (
+                watched is not None
+                or (position_s is not None and position_s > STARTED_AFTER_S and not im_abspann)
+            ):
+                fields.append("next_up = 0")
 
             # Die Gesehen-Marke setzt sich selbst, wenn niemand sie mitschickt.
             if (
@@ -184,13 +209,39 @@ class Progress:
         self, user_id: str, limit: int = 50, portals: Collection[str] | None = None
     ) -> list[dict[str, Any]]:
         """Angefangen und nicht zu Ende geschaut — neueste zuerst; mit `portals` nur
-        die aus diesen Portalen."""
+        die aus diesen Portalen.
+
+        **Dazu die fällige nächste Folge** (AP95): eine Zeile mit `next_up`, die
+        höchstens `NEXT_UP_FOR_S` alt ist, auch ohne Position.
+        """
         teil, werte = _nur_aus(portals)
+        seit = time.time() - NEXT_UP_FOR_S
         with self.store.connect() as v:
             rows = v.execute(
                 "SELECT * FROM progress WHERE person_id = ? AND watched = 0 "
-                "AND position_s > ? AND duration_s > 0 " + teil + "ORDER BY changed DESC LIMIT ?",
-                (user_id, STARTED_AFTER_S, *werte, limit),
+                "AND ((position_s > ? AND duration_s > 0) OR (next_up = 1 AND changed >= ?)) "
+                + teil
+                + "ORDER BY changed DESC LIMIT ?",
+                (user_id, STARTED_AFTER_S, seit, *werte, limit),
+            ).fetchall()
+        return [_hinaus(z) for z in rows]
+
+    def waiting(
+        self, user_id: str, limit: int = 50, portals: Collection[str] | None = None
+    ) -> list[dict[str, Any]]:
+        """Serien, die bis zur letzten vorhandenen Folge geschaut sind (AP95).
+
+        Die gesehene letzte Folge trägt `next_up`: „hier weiter, sobald es eine
+        neue gibt“. Die App fragt für diese Serien nach einer neuen Folge; auch
+        hier gilt die Frist von `NEXT_UP_FOR_S`.
+        """
+        teil, werte = _nur_aus(portals)
+        seit = time.time() - NEXT_UP_FOR_S
+        with self.store.connect() as v:
+            rows = v.execute(
+                "SELECT * FROM progress WHERE person_id = ? AND watched = 1 AND next_up = 1 "
+                "AND changed >= ? " + teil + "ORDER BY changed DESC LIMIT ?",
+                (user_id, seit, *werte, limit),
             ).fetchall()
         return [_hinaus(z) for z in rows]
 

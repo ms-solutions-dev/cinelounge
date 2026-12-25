@@ -21,7 +21,7 @@ public enum ItemMapping {
     // MARK: - Titel
 
     public static func mediaItem(from dto: BaseItemDto) -> MediaItem? {
-        guard let id = dto.id, !(dto.type.map(foreignTitleKinds.contains) ?? false) else {
+        guard let id = dto.id, !isForeign(dto) else {
             return nil
         }
 
@@ -429,15 +429,41 @@ public enum ItemMapping {
     /// ``library(from:)`` — shelves, "Recently Added", header area, library tabs.
     /// A music library got the empty type filter there, and an empty filter means
     /// "everything" at the server.
-    static let foreignCollections: Set<String> = ["music", "musicvideos", "books", "audiobooks"]
+    ///
+    /// **`playlists` since 2026-12-06:** The app has no use for Jellyfin playlists — its own
+    /// playlists are IPTV lists — and the ones on the server were all music. The tab
+    /// showed "Ahmet Kaya" and "Deutschrap" as films that could not be played.
+    static let foreignCollections: Set<String> = ["music", "musicvideos", "books", "audiobooks", "playlists"]
 
     /// **Item types this app never shows** — the same limit for single items. It applies
     /// where no library filter reaches: "Continue Watching" (a started
     /// audiobook), mixed folders, children of an item. Without it such items
     /// became films for lack of a type of their own (``kind(from:)``).
+    ///
+    /// **Playlists and their folders since 2026-12-06:** they carry no media type of their
+    /// own (`MediaType: Unknown`), so nothing tells music from video — and without a kind
+    /// they fell through ``kind(from:)`` and became films.
     static let foreignTitleKinds: Set<BaseItemKind> = [
         .audio, .audioBook, .book, .musicAlbum, .musicArtist, .musicGenre, .musicVideo,
+        .playlist, .playlistsFolder, .manualPlaylistsFolder,
     ]
+
+    /// **One test for every title, the type and — for library folders — the content.**
+    ///
+    /// The folder view ("Verzeichnisse") lists the libraries themselves as entries, as
+    /// `CollectionFolder` with their collection type. ``library(from:)`` never sees them
+    /// there, so a music library stood in the folder view as a film and led into its
+    /// albums folder (2026-12-06). The view itself stays: see ``libraryKind(from:)``.
+    static func isForeign(_ dto: BaseItemDto) -> Bool {
+        if let type = dto.type, foreignTitleKinds.contains(type) { return true }
+        if dto.type == .collectionFolder || dto.type == .userView,
+            let collection = dto.collectionType?.rawValue.lowercased(),
+            foreignCollections.contains(collection)
+        {
+            return true
+        }
+        return false
+    }
 
     public static func library(from dto: BaseItemDto) -> Library? {
         guard let id = dto.id,

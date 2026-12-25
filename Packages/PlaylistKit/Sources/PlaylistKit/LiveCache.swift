@@ -1,6 +1,7 @@
 import Core
 import Foundation
 import SQLite3
+import Sport
 
 /// Channels and program on disk — the stock of the Live area.
 ///
@@ -354,6 +355,50 @@ public actor LiveCache {
             exec("ALTER TABLE sendeplatz ADD COLUMN wettbewerb TEXT;")
             exec("PRAGMA user_version=10;")
         }
+
+        // **Version 11: the fixtures carry state and crests** (AP96). ESPN names per game
+        // whether it is ahead, running or over (`status.type.state`), and links a crest per
+        // team. The state carries the end of a match (S1), the crests the cards of the rail.
+        // Appended with `ALTER TABLE` like `league_short` in version 5 — the board has been
+        // inside the version check since version 4, so every database passes this stage
+        // exactly once.
+        //
+        // **The version rises only when the columns are there** (Gegenprüfung SOLL-4): `exec`
+        // swallows errors, and a failed `ALTER` (full disk, locked file) with the version set
+        // anyway would have left the column missing for good — every later save would then
+        // fail. A column that already exists (an earlier half-done pass) is skipped, so the
+        // stage can be repeated on the next opening.
+        if version < 11 {
+            let present = columns(of: "fixtures")
+            for (column, type) in Self.stageElevenColumns where !present.contains(column) {
+                exec("ALTER TABLE fixtures ADD COLUMN \(column) \(type);")
+            }
+            if Set(Self.stageElevenColumns.map(\.name)).isSubset(of: columns(of: "fixtures")) {
+                // Stored schedules were computed without state, crests and origin — they would
+                // stand until the next hour jump (Gegenprüfung, Kann 2).
+                exec("DELETE FROM spielplan;")
+                exec("PRAGMA user_version=11;")
+            }
+        }
+    }
+
+    /// The four columns of version 11 with their types.
+    static let stageElevenColumns: [(name: String, type: String)] = [
+        ("state", "TEXT"), ("state_at", "INTEGER"), ("home_crest", "TEXT"), ("away_crest", "TEXT"),
+    ]
+
+    /// The column names of a table — `PRAGMA table_info`.
+    private func columns(of table: String) -> Set<String> {
+        guard let handle else { return [] }
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "PRAGMA table_info(\(table));", -1, &statement, nil) == SQLITE_OK
+        else { return [] }
+        defer { sqlite3_finalize(statement) }
+        var found: Set<String> = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            if let name = sqlite3_column_text(statement, 1) { found.insert(String(cString: name)) }
+        }
+        return found
     }
 
     // MARK: - Der Sendeplan
@@ -1042,18 +1087,25 @@ public actor LiveCache {
     /// the two never stand side by side.
     public func save(fixtures: [SportFixture], of source: SportFixtureProvider) {
         guard !fixtures.isEmpty, (try? open()) != nil, let db = handle else { return }
-        exec("BEGIN IMMEDIATE;")
-        defer { exec("COMMIT;") }
-        delete(source)
 
+        // **Prepare first, delete second** (Gegenprüfung SOLL-4): a statement that cannot be
+        // prepared — a column missing after a failed migration — used to fail *after* the
+        // delete, and every sync emptied the fixtures and stored none.
         var insert: OpaquePointer?
         let sql =
             "INSERT OR REPLACE INTO fixtures "
             + "(id, source, slug, sport, league, league_short, home, away, "
-            + "home_alt, away_alt, start) "
-            + "VALUES (?,?,?,?,?,?,?,?,?,?,?);"
-        guard sqlite3_prepare_v2(db, sql, -1, &insert, nil) == SQLITE_OK else { return }
+            + "home_alt, away_alt, start, state, state_at, home_crest, away_crest) "
+            + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);"
+        guard sqlite3_prepare_v2(db, sql, -1, &insert, nil) == SQLITE_OK else {
+            sqlite3_finalize(insert)
+            return
+        }
         defer { sqlite3_finalize(insert) }
+        exec("BEGIN IMMEDIATE;")
+        var failed = false
+        defer { exec(failed ? "ROLLBACK;" : "COMMIT;") }
+        delete(source)
 
         for fixture in fixtures {
             sqlite3_reset(insert)
@@ -1068,7 +1120,19 @@ public actor LiveCache {
             bind(insert, 9, Self.folded(fixture.homeVariantsList))
             bind(insert, 10, Self.folded(fixture.awayVariantsList))
             sqlite3_bind_int64(insert, 11, Int64(fixture.start.timeIntervalSince1970))
-            sqlite3_step(insert)
+            bind(insert, 12, fixture.state?.rawValue)
+            if let stateAt = fixture.stateAt {
+                sqlite3_bind_int64(insert, 13, Int64(stateAt.timeIntervalSince1970))
+            } else {
+                sqlite3_bind_null(insert, 13)
+            }
+            bind(insert, 14, fixture.homeCrest)
+            bind(insert, 15, fixture.awayCrest)
+            if sqlite3_step(insert) != SQLITE_DONE {
+                // Keep the old rows rather than half of the new ones.
+                failed = true
+                return
+            }
         }
     }
 
@@ -1110,7 +1174,7 @@ public actor LiveCache {
         var statement: OpaquePointer?
         let sql =
             "SELECT id, source, slug, sport, league, league_short, home, away, "
-            + "home_alt, away_alt, start "
+            + "home_alt, away_alt, start, state, state_at, home_crest, away_crest "
             + "FROM fixtures WHERE start >= ? AND start < ? ORDER BY start;"
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
         defer { sqlite3_finalize(statement) }
@@ -1134,7 +1198,14 @@ public actor LiveCache {
                     start: Date(
                         timeIntervalSince1970: TimeInterval(sqlite3_column_int64(statement, 10))),
                     homeVariantsList: Self.expanded(text(statement, 8)),
-                    awayVariantsList: Self.expanded(text(statement, 9))))
+                    awayVariantsList: Self.expanded(text(statement, 9)),
+                    state: text(statement, 11).flatMap(SportFixture.State.init(rawValue:)),
+                    stateAt: sqlite3_column_type(statement, 12) == SQLITE_NULL
+                        ? nil
+                        : Date(
+                            timeIntervalSince1970: TimeInterval(sqlite3_column_int64(statement, 12))),
+                    homeCrest: text(statement, 13),
+                    awayCrest: text(statement, 14)))
         }
         return result
     }

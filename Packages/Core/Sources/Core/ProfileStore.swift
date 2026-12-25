@@ -114,6 +114,10 @@ public struct ProfileStore: KeyValueStore {
 
     // MARK: - Was mitwandert
 
+    /// The key of `SportFilterSettings` (module `Sport`) — here, because it moves with the
+    /// profile and `Core` lies below that module.
+    package static let sportFilterKey = "spielplan.filterwahl.v1"
+
     /// The keys that move with the profile — **audio preference, subtitles and language.**
     ///
     /// The list lives here and not with ``ProfileKit``, because the keys hang `internal` on
@@ -151,7 +155,7 @@ public struct ProfileStore: KeyValueStore {
         TrailerPreferences.autostartKey,
         TrailerPreferences.dwellKey,
         HeroPreferences.storageKey,
-        SportFilterSettings.key,
+        sportFilterKey,
         TopShelfBridge.modeKey,
         // **Since 2026-11-09: the binge package** (AP85) — per person, like the audio preference.
         BingePreferences.introKey,

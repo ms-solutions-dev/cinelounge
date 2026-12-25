@@ -24,11 +24,9 @@ import SwiftUI
 /// shuffling, reshuffling after a failed attempt — have lived in
 /// ``ParentalControls/PinEntry`` since AP58 R2**; only the focus grid is here.
 ///
-/// **No counter and no lockout after three attempts.** Four digits are 10,000
-/// possibilities, and entry on the remote costs seconds; whoever wants to guess
-/// needs days. A lockout after three failed attempts would on the other hand reliably hit
-/// the parent who mistyped — and they would then have a device that no longer
-/// obeys them. The way out remains ``LockedDoors`` "pinVergessen".
+/// **A pause only after ten failures** (``Core/PinAttempts``, 2026-12-25) and none after three:
+/// that would reliably hit the parent who mistyped on the remote. The way out remains
+/// ``LockedDoors`` "pinVergessen".
 struct PinSheet: View {
 
     /// What lies behind the door — the sentence from ``LockedDoors``. When setting, the
@@ -89,7 +87,7 @@ struct PinSheet: View {
             points
 
             if wrong {
-                Text(app: "pin.wrong")
+                Text(app: PinAttempts.lastWasPaused ? "pin.paused" : "pin.wrong")
                     .font(TypeLevel.footer.font)
                     .foregroundStyle(ColorRole.live.color)
             }

@@ -62,8 +62,8 @@ struct ProfilePinPhoneTests {
         /// The media server session — a separate Keychain per device, **only created
         /// when a switch needs it**: Keychain accesses run here on the
         /// main actor, and every check without a switch should not be held up by it.
-        lazy var session: SecureStore = {
-            let session = SecureStore(service: "probe.\(UUID().uuidString)")
+        lazy var session: any KeyValueStore = {
+            let session = InMemoryStore()
             for user in ["u-selin", "u-max"] {
                 try? session.memorize(
                     ServerCredentials(

@@ -1,5 +1,6 @@
 import Core
 import DesignSystem
+import MediaContainers
 import Playback
 import SwiftUI
 

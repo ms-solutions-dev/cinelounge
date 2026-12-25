@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// **The live shelf choice and the country groups — one rule for both devices** (AP58 R5,
 /// findings L2 and L3). The tests of the surfaces (`LiveShelfTests` on the TV,

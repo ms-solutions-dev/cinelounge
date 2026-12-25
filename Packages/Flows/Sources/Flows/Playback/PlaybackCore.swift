@@ -89,6 +89,11 @@ public final class PlaybackCore {
         reporter?.consider(position: location, status: .ended)
     }
 
+    /// The report when the app goes to the background — the session stays signed on.
+    public func pause(at location: TimeInterval) -> PlaybackReporter.Report? {
+        reporter?.consider(position: location, status: .paused)
+    }
+
     // MARK: - Skipping
 
     /// The sections of the title (intro, recap, credits).

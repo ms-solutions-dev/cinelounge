@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 @Suite("Establishing decode order")
 struct DecodeOrderTests {

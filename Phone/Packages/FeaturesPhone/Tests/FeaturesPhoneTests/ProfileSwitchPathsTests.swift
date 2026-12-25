@@ -101,7 +101,7 @@ struct ProfileSwitchPathsTests {
         let list = try Self.code("AccountsView.swift")
         #expect(!list.contains("model.switchTo("), "bypassing the latch")
         #expect(list.contains("select(account)"))
-        let placeholder = try Self.code("TabPlaceholder.swift")
+        let placeholder = try SourceText.strippingCommentLines(SourceText.screenHosts())
         let call = placeholder.ranges(of: "AccountsView(").map { placeholder[$0.lowerBound...].prefix(600) }
         #expect(call.count == 1)
         #expect(call.allSatisfy { $0.contains("select: { account in model.switchAccount(account) }") })
@@ -109,7 +109,7 @@ struct ProfileSwitchPathsTests {
 
     @Test("A new account is signed in through the shell")
     func intakeViaShell() throws {
-        let placeholder = try Self.code("TabPlaceholder.swift")
+        let placeholder = try SourceText.strippingCommentLines(SourceText.screenHosts())
         #expect(!placeholder.contains("model.accounts.accept("), "bypassing the latch")
         #expect(placeholder.contains("model.addAccount("))
         let model = try Self.code("ShellModel.swift")
@@ -126,7 +126,7 @@ struct ProfileSwitchPathsTests {
 
     @Test("Adding a second account does not switch the session")
     func intakeDoesNotSwitch() throws {
-        let load = SecureStore(service: "probe.\(UUID().uuidString)")
+        let load = InMemoryStore()
         let model = AccountsModel(
             keychain: load, childAccounts: ChildAccountList(store: InMemoryStore()))
         model.accept(try Self.credential("max"), asChild: false)

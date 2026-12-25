@@ -3,6 +3,7 @@ import Combine
 import Core
 import CoreMedia
 import Foundation
+import MediaContainers
 import Observation
 
 /// The direct renderer: Apple's hardware decoder, without Apple's player in front.

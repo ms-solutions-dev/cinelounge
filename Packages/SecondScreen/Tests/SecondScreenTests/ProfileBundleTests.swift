@@ -18,7 +18,7 @@ struct ProfileBundleTests {
     private func takeover(ledger: any KeyValueStore) -> Takeover {
         let name = "probe.\(UUID().uuidString)"
         return Takeover(
-            keychain: SecureStore(service: name),
+            keychain: InMemoryStore(),
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
             trust: CertificateTrustStore(store: InMemoryStore()),
             store: UserDefaults(suiteName: name) ?? .standard,

@@ -2,6 +2,7 @@ import Core
 import Diagnose
 import Foundation
 import PlaylistKit
+import Sport
 
 /// The channels of a provider credential — via the shared ``LiveLibrary``.
 ///
@@ -164,6 +165,8 @@ public struct ProviderChannelSource: ChannelListingSource {
         let now = Date()
         let state = await library.downloadsState(
             from: now.addingTimeInterval(-12 * 3600), to: now.addingTimeInterval(12 * 3600))
-        return ProgrammeState(broadcasts: state.broadcasts, recent: state.lastFetched)
+        return ProgrammeState(
+            broadcasts: state.broadcasts, recent: state.lastFetched, failedAt: state.lastFailedAttempt,
+            inWindow: state.inWindow)
     }
 }

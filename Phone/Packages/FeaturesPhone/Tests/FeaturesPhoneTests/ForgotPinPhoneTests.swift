@@ -82,7 +82,7 @@ struct ForgotPinPhoneTests {
         #expect(!view.contains("password"))
         let door = try Self.code("LockedDoor.swift")
         #expect(door.contains("state.isPinSet && ProfileCloud.attached != nil"))
-        let placeholder = try Self.code("TabPlaceholder.swift")
+        let placeholder = try SourceText.strippingCommentLines(SourceText.screenHosts())
         #expect(placeholder.contains("PinForgottenView(cloud: cloud) { model.unlocked() }"))
     }
 }

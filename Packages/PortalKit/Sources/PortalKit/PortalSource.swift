@@ -67,6 +67,20 @@ public actor PortalSource: PageSource {
     /// Season or episode → the identifier of its series — see ``children(of:)``.
     private var seriesOf: [String: String] = [:]
 
+    /// Episodes whose end was already passed on (AP95) — the player reports every ten
+    /// seconds, also through the credits, and the next episode is announced once.
+    private var announcedEnds: Set<String> = []
+
+    /// When a waiting series was last asked for a new episode (AP95). In memory: after a
+    /// restart one ask more is cheaper than a store of its own.
+    private var waitingAsked: [String: Date] = [:]
+
+    /// How often a series watched to its end is asked for a new episode.
+    static let waitingInterval: TimeInterval = 6 * 60 * 60
+
+    /// From here an episode counts as watched — the server's `DONE_AT`.
+    static let doneAt = 0.95
+
     /// The portals as the service last reported them.
     private var portals: [BridgeReply.Portal] = []
 
@@ -872,9 +886,13 @@ public actor PortalSource: PageSource {
         let reply: BridgeReply.ContinueWatching = try await service().fetch(
             "weiterschauen", ["grenze": String(limit)]
         )
-        let found = Self.only(
-            reply.continueWatching.map { $0.asMediaItem() }, from: try await visiblePortals())
+        let visible = try await visiblePortals()
+        let found = Self.only(reply.continueWatching.map { $0.asMediaItem() }, from: visible)
         remember(found)
+        let waiting = (reply.waiting ?? []).filter { visible.contains($0.portal) }
+        if !waiting.isEmpty {
+            Task { await self.askWaiting(waiting) }
+        }
         return found
     }
 
@@ -954,6 +972,9 @@ public actor PortalSource: PageSource {
             $0.positionSeconds = progress.position
             $0.durationSeconds = progress.duration
         }
+        if progress.duration > 0, progress.position / progress.duration >= Self.doneAt {
+            await announceNext(after: itemID)
+        }
     }
 
     /// **"Unwatched" also takes the position** — as with the media server (on-device finding
@@ -963,6 +984,83 @@ public actor PortalSource: PageSource {
         try await notify(itemID) {
             $0.seen = isPlayed
             if !isPlayed { $0.positionSeconds = 0 }
+        }
+        if isPlayed {
+            await announceNext(after: itemID)
+        } else {
+            announcedEnds.remove(itemID)
+        }
+    }
+
+    // ── Die nächste Folge (AP95) ─────────────────────────────────────────────
+
+    /// An episode is over: the one after it becomes due in "Continue Watching".
+    ///
+    /// **The owner's finding, 2026-12-06:** a finished episode left the row even when the
+    /// series went on. Now the next episode is reported with `next_up`; the server hands it
+    /// out for 30 days. Is there none — the last episode there is —, the watched one keeps the
+    /// mark: "watched up to here", and ``askWaiting(_:)`` looks for a new one.
+    ///
+    /// **Never raises and never blocks the report:** the next episode is an addition. A failed
+    /// lookup leaves everything as it was before AP95, and the next report tries again.
+    func announceNext(after itemID: String) async {
+        guard !announcedEnds.contains(itemID) else { return }
+        // Only episodes of a known series — a film has no next one.
+        let series: String?
+        if let known = seriesOf[itemID] {
+            series = known
+        } else {
+            series = (try? await item(id: itemID))?.seriesID
+        }
+        guard let series else { return }
+        let next: MediaItem?
+        do {
+            next = try await nextEpisode(after: itemID)
+        } catch {
+            Diagnostics.verbose("Next episode not found: \(Diagnostics.explain(error))")
+            return
+        }
+        announcedEnds.insert(itemID)
+        do {
+            if let next {
+                // **The series goes along**, or the chain ends one episode later: the due
+                // row would carry none, and its own end would find no next one.
+                seriesOf[next.id] = series
+                try await notify(next.id) { $0.nextUp = true }
+            } else {
+                try await notify(itemID) { $0.nextUp = true }
+            }
+        } catch {
+            announcedEnds.remove(itemID)
+            Diagnostics.verbose("Next episode not reported: \(Diagnostics.explain(error))")
+        }
+    }
+
+    /// Series watched to their end: is there a new episode now? (AP95)
+    ///
+    /// The owner's choice: "bei neuer Folge wieder anzeigen". Each series at most every
+    /// ``waitingInterval``, in the background — the start screen does not wait for it. A new
+    /// episode is reported as due and the waiting mark taken off; it shows at the next refresh.
+    func askWaiting(_ rows: [BridgeReply.ProgressRow], now: Date = .now) async {
+        for row in rows {
+            guard let series = row.series, !series.isEmpty else { continue }
+            let identifier = PortalItemID(portal: row.portal, key: row.key, address: row.address).identifier
+            if let asked = waitingAsked[identifier], now.timeIntervalSince(asked) < Self.waitingInterval {
+                continue
+            }
+            waitingAsked[identifier] = now
+            seriesOf[identifier] = series
+            guard let list = try? await episodes(of: series),
+                let next = Self.episode(after: identifier, in: list)
+            else { continue }
+            seriesOf[next.id] = series
+            do {
+                try await notify(next.id) { $0.nextUp = true }
+                try await notify(identifier) { $0.nextUp = false }
+            } catch {
+                waitingAsked[identifier] = nil
+                Diagnostics.verbose("New episode not reported: \(Diagnostics.explain(error))")
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 import Core
 import Diagnose
 import Foundation
+import MediaContainers
 import Playback
 import Testing
 

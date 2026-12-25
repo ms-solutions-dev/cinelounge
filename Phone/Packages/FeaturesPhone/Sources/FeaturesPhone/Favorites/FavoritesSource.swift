@@ -8,7 +8,7 @@ import PlaylistKit
 ///
 /// **The tab stood in the bar and in no package of the roadmap.** Found on
 /// 2026-09-06 by counting the paths, not by looking: `CatalogState.tabs` produces
-/// it, `Tab.favorites` has an icon and a title — and ``TabPlaceholder``
+/// it, `Tab.favorites` has an icon and a title — and ``ScreenHost``
 /// had no branch. Whoever tapped it got "favoriten · noch nicht gebaut" with three
 /// developer buttons. **One tab of five.**
 ///

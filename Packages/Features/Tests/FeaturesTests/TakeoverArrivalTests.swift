@@ -16,9 +16,9 @@ import Testing
 /// both ends are visible at the same time; a check that knows only one end would
 /// never have found this error and did not for three weeks.
 @MainActor
-private func setup() -> (Takeover, SecureStore, UserDefaults) {
+private func setup() -> (Takeover, any KeyValueStore, UserDefaults) {
     let name = "probe.\(UUID().uuidString)"
-    let sharedStore = SecureStore(service: name)
+    let sharedStore = InMemoryStore()
     let store = UserDefaults(suiteName: name) ?? .standard
     let takeover = Takeover(
         keychain: sharedStore,

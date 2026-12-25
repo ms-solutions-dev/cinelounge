@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The frame cadence has to be measured, not estimated.**
 ///

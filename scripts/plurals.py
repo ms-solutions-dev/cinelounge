@@ -94,7 +94,7 @@ WITHOUT_PLURAL = {
     "player.sleepMinutesLeft %lld": ("de en", "abbreviated unit „noch 1 Min.“ / „1 min left“ — the same for one and many"),
     "settings.homeChosenOf %lld %lld": ("de en", "„3 von 5 gewählt“ — no noun"),
     "settings.homeShownOf %lld %lld": ("de en", "„3 von 5“ — no noun"),
-    "sport.moreChannels %lld": ("de en", "„+3 weitere“ — no noun"),
+    "sport.moreChannels %lld": ("de", "„+3 weitere Sender“ — „Sender“ is both singular and plural in German (AP96)"),
     "settings.liveAdultCount %lld %lld %@": (
         "de en", "label with a colon, without a verb: „…gekennzeichnet: 1 von 412 "
         "Sendern“; the second counter is the whole channel list"),

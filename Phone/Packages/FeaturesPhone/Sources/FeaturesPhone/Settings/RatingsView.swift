@@ -21,9 +21,9 @@ struct RatingsView: View {
     /// The MyAnimeList client ID (AP68) — the anime rating per season.
     @State private var mal = ""
 
-    private let store: SecureStore
+    private let store: any KeyValueStore
 
-    init(store: SecureStore = SecureStore()) {
+    init(store: any KeyValueStore = SecureStore()) {
         self.store = store
     }
 

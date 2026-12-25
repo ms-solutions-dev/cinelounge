@@ -29,7 +29,7 @@ struct SetupFirstAccessTests {
 
     struct Device {
         let store = InMemoryStore()
-        let keychain = SecureStore(service: "probe.\(UUID().uuidString)")
+        let keychain = InMemoryStore()
         let management: ProfileManagement
 
         @MainActor

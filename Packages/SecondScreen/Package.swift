@@ -50,7 +50,10 @@ let package = Package(
     targets: [
         .target(
             name: "SecondScreen",
-            dependencies: ["Core", "Diagnose", "ParentalControls", "PlaylistKit", "ProfileKit"]),
+            dependencies: [
+                .product(name: "Sport", package: "Core"), "Core", "Diagnose", "ParentalControls",
+                "PlaylistKit", "ProfileKit",
+            ]),
         .testTarget(name: "SecondScreenTests", dependencies: ["SecondScreen", "SourceProbe"]),
     ]
 )

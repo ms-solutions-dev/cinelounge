@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The timeline probe: measures tfdt and trun of the finished chunks of a recording.
 ///

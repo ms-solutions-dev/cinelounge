@@ -20,6 +20,7 @@ let package = Package(
         .target(
             name: "JellyfinKit",
             dependencies: [
+                .product(name: "MediaContainers", package: "Core"),
                 "Core",
                 .product(name: "JellyfinAPI", package: "jellyfin-sdk-swift"),
             ]

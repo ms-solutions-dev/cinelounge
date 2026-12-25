@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The audio path of the file must vouch for itself** (AP31 · "DTS in the
 /// app", followed up on 2026-09-24).

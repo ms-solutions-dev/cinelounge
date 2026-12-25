@@ -3103,6 +3103,30 @@
         }
       }
     },
+    "common.nextUp": {
+      "comment": "Weiterschauen: Kennzeichnung einer noch nicht angefangenen nächsten Folge (AP95)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste Folge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next episode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradaki bölüm"
+          }
+        }
+      }
+    },
     "common.off": {
       "extractionState": "manual",
       "localizations": {
@@ -7335,6 +7359,29 @@
         }
       }
     },
+    "pin.paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Versuche. Warte eine Minute."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Wait a minute."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok fazla deneme. Bir dakika bekle."
+          }
+        }
+      }
+    },
     "pin.repeat": {
       "extractionState": "manual",
       "localizations": {
@@ -8004,19 +8051,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse verfallen – neu auflösen"
+            "value": "Adresse abgelaufen – neu laden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Address expired – resolve again"
+            "value": "Address expired – load again"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresin süresi doldu – yeniden çözümle"
+            "value": "Adresin süresi doldu – yeniden yükle"
           }
         }
       }
@@ -14308,47 +14355,347 @@
         }
       }
     },
-    "sport.filter.marked": {
+    "sport.age.days %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zeitschrift: vor %lld Tag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zeitschrift: vor %lld Tagen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Guide: %lld day old"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Guide: %lld days old"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rehber: %lld gün önce"
+          }
+        }
+      }
+    },
+    "sport.age.hours %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zeitschrift: vor %lld Stunde"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zeitschrift: vor %lld Stunden"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Guide: %lld hour old"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Guide: %lld hours old"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rehber: %lld saat önce"
+          }
+        }
+      }
+    },
+    "sport.age.never": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorgemerkt"
+            "value": "Zeitschrift noch nie geholt"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marked"
+            "value": "Guide never fetched"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İşaretlenenler"
+            "value": "Rehber hiç alınmadı"
           }
         }
       }
     },
-    "sport.filter.verified": {
+    "sport.age.recent": {
+      "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Belegt"
+            "value": "Zeitschrift: vor weniger als einer Stunde"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verified"
+            "value": "Guide: less than an hour old"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onaylı"
+            "value": "Rehber: bir saatten kısa süre önce"
+          }
+        }
+      }
+    },
+    "sport.allRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle laufenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All running"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm canlı maçlar"
+          }
+        }
+      }
+    },
+    "sport.channelCount %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sender zeigt dieses Ereignis"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sender zeigen dieses Ereignis"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld channel shows this event"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld channels show this event"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kanal bu etkinliği gösteriyor"
+          }
+        }
+      }
+    },
+    "sport.channelsAssumed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sender vermutet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "channel assumed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kanal tahmine dayalı"
+          }
+        }
+      }
+    },
+    "sport.conference %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Spiele gleichzeitig – der Sender zeigt die Konferenz oder eines davon"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Spiele gleichzeitig – der Sender zeigt die Konferenz oder eines davon"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld matches at the same time – the channel shows the conference or one of them"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld matches at the same time – the channel shows the conference or one of them"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld maç aynı anda – kanal konferansı ya da bunlardan birini gösterir"
+          }
+        }
+      }
+    },
+    "sport.emptyWindow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den nächsten 24 Stunden ist keine Live-Übertragung gefunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No live broadcast found in the next 24 hours."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önümüzdeki 24 saatte canlı yayın bulunamadı."
+          }
+        }
+      }
+    },
+    "sport.inHours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %d Std. %d Min."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %d h %d min"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d sa %d dk sonra"
+          }
+        }
+      }
+    },
+    "sport.inMinutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %d Min."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %d min"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d dk sonra"
           }
         }
       }
@@ -14904,6 +15251,384 @@
         }
       }
     },
+    "sport.mine": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mine"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benimkiler"
+          }
+        }
+      }
+    },
+    "sport.moreChannels %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld weitere Sender"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "+%lld more channel"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "+%lld more channels"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld kanal daha"
+          }
+        }
+      }
+    },
+    "sport.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up next"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradakiler"
+          }
+        }
+      }
+    },
+    "sport.noChannel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner deiner Sender zeigt dieses Spiel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of your channels shows this match"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanallarının hiçbiri bu maçı göstermiyor"
+          }
+        }
+      }
+    },
+    "sport.noSport": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zeitschrift hält Sendungen für dieses Fenster, aber keinen Live-Sport darunter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guide holds programmes for this window, but no live sport among them."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rehberde bu aralık için program var, ancak aralarında canlı spor yok."
+          }
+        }
+      }
+    },
+    "sport.noWindow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für die nächsten 24 Stunden hält die Zeitschrift keine Sendungen. Anbieter reichen meist etwa einen Tag voraus."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guide holds no programmes for the next 24 hours. Providers usually reach about a day ahead."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayın rehberinde önümüzdeki 24 saat için program yok. Sağlayıcılar genelde yaklaşık bir gün ilerisini verir."
+          }
+        }
+      }
+    },
+    "sport.now": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft jetzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On now"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi yayında"
+          }
+        }
+      }
+    },
+    "sport.onAir": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendebeginn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "broadcast start"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yayın başlangıcı"
+          }
+        }
+      }
+    },
+    "sport.onAirSince %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf Sendung seit %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on air since %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ itibarıyla yayında"
+          }
+        }
+      }
+    },
+    "sport.origin.assumed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vermutet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "assumed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tahmini"
+          }
+        }
+      }
+    },
+    "sport.origin.guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "laut Programm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per guide"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rehbere göre"
+          }
+        }
+      }
+    },
+    "sport.origin.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "laut Sendername"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "by channel name"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kanal adına göre"
+          }
+        }
+      }
+    },
+    "sport.origin.plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "laut Sendeplan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per broadcast plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yayın planına göre"
+          }
+        }
+      }
+    },
+    "sport.refreshing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitschrift wird aufgefrischt …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing the guide …"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rehber yenileniyor …"
+          }
+        }
+      }
+    },
+    "sport.showsNow %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Programm: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listed: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programda: %@"
+          }
+        }
+      }
+    },
+    "sport.since %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seit %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "since %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ itibarıyla"
+          }
+        }
+      }
+    },
     "sport.tomorrow": {
       "localizations": {
         "de": {
@@ -14945,6 +15670,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "İşareti kaldır"
+          }
+        }
+      }
+    },
+    "sport.yesterday": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gestern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yesterday"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dün"
           }
         }
       }
@@ -15668,19 +16415,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server ist gerade nicht erreichbar. Läuft er, und ist dieses Gerät im selben Netz? Von unterwegs braucht es den Tunnel."
+            "value": "Der Server ist gerade nicht erreichbar. Läuft er, und ist dieses Gerät im selben Netz? Von unterwegs brauchst du eine Verbindung in dein Heimnetz."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server cannot be reached right now. Is it running, and is this device on the same network? Away from home you need the tunnel."
+            "value": "The server cannot be reached right now. Is it running, and is this device on the same network? Away from home you need a connection into your home network."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sunucuya şu an ulaşılamıyor. Çalışıyor mu, bu cihaz aynı ağda mı? Evin dışındayken tünel gerekir."
+            "value": "Sunucuya şu an ulaşılamıyor. Çalışıyor mu, bu cihaz aynı ağda mı? Evin dışındayken ev ağına bir bağlantı gerekir."
           }
         }
       }
@@ -15806,19 +16553,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Anbieter antwortet nicht. Er kommt direkt aus dem Internet — am Heimnetz oder am Tunnel liegt es selten."
+            "value": "Der Anbieter antwortet nicht. An deinem Heimnetz liegt das selten – versuch es in ein paar Minuten noch einmal."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider is not answering. It comes straight from the internet — your home network or the tunnel is rarely the cause."
+            "value": "The provider is not answering. Your home network is rarely the cause – try again in a few minutes."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sağlayıcı yanıt vermiyor. Doğrudan internetten gelir — sorun nadiren ev ağında ya da tünelde olur."
+            "value": "Sağlayıcı yanıt vermiyor. Sorun nadiren ev ağındadır – birkaç dakika sonra yeniden dene."
           }
         }
       }
@@ -16311,19 +17058,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der CL-Server konnte es nicht auflösen"
+            "value": "Der CL-Server hat kein Video gefunden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The CL-Server could not resolve it"
+            "value": "The CL-Server found no video"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "CL-Server çözümleyemedi"
+            "value": "CL-Server video bulamadı"
           }
         }
       }
@@ -16794,19 +17541,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Anbieter gibt den Sender als rohen Transportstrom heraus. Die App packt ihn selbst um — hier ist sie damit nicht durchgekommen: Entweder führt der Strom etwas, das dieses Gerät nicht dekodiert, oder der Anbieter liefert gerade zu knapp."
+            "value": "Dieser Sender lässt sich hier nicht abspielen: Entweder nutzt er ein Format, das dieses Gerät nicht kennt, oder der Anbieter liefert gerade zu wenig Daten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider hands out this channel as a raw transport stream. The app repackages it itself — and did not get through here: either the stream carries something this device cannot decode, or the provider is currently supplying too little."
+            "value": "This channel cannot be played here: either it uses a format this device does not support, or the provider is sending too little data right now."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sağlayıcı bu kanalı ham taşıma akışı olarak veriyor. Uygulama onu kendisi yeniden paketliyor — ama burada başaramadı: ya akış bu cihazın çözemediği bir şey taşıyor ya da sağlayıcı şu anda çok az veri gönderiyor."
+            "value": "Bu kanal burada oynatılamıyor: ya bu cihazın desteklemediği bir biçim kullanıyor ya da sağlayıcı şu anda çok az veri gönderiyor."
           }
         }
       }

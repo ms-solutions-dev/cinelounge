@@ -81,7 +81,7 @@ struct ChildProtectionWiringTests {
 
     @Test("Finding 1: Every player setup gets the filter")
     func playerGetsFilter() throws {
-        let wrapper = try sourceText("Shell/MainView.swift")
+        let wrapper = try SourceText.readType("MainView", in: .features)
         #expect(wrapper.contains("mayPlay: mayPlay\n"))
         #expect(wrapper.contains("lock.rule.scope.opens($0)"))
         let detail = try sourceText("Detail/DetailView.swift")
@@ -93,7 +93,7 @@ struct ChildProtectionWiringTests {
         "Finding 2: Switching discards Picture in Picture and the channel catalog, the return goes through the filter"
     )
     func pictureInPictureDiscarded() throws {
-        let wrapper = try sourceText("Shell/MainView.swift")
+        let wrapper = try SourceText.readType("MainView", in: .features)
         #expect(wrapper.components(separatedBy: "discardRunning()").count - 1 == 3)
         #expect(wrapper.contains("lock.load()\n                discardRunning()"))
         #expect(wrapper.contains("media = .home\n                    discardRunning()"))
@@ -105,8 +105,8 @@ struct ChildProtectionWiringTests {
 
     @Test("Finding 3: All three title kinds of the favorites go through the filter")
     func favoritesFiltered() throws {
-        let wrapper = try sourceText("Shell/MainView.swift")
-        let area = try #require(wrapper.components(separatedBy: "private var favoritesArea").last)
+        let wrapper = try SourceText.readType("MainView", in: .features)
+        let area = try #require(wrapper.components(separatedBy: "var favoritesArea: ").last)
         let bodyContent = try #require(area.components(separatedBy: "onOpen:").first)
         let filter = ".filter { rule.scope.opens($0) }"
         #expect(bodyContent.components(separatedBy: filter).count - 1 == 3)

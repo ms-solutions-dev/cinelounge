@@ -3,6 +3,7 @@ import DesignSystem
 import Flows
 import Foundation
 import JellyfinKit
+import MediaContainers
 import Observation
 import Playback
 import PortalKit

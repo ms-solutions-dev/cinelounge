@@ -4,6 +4,7 @@ import Foundation
 import ParentalControls
 import PlaylistKit
 import ProfileKit
+import Sport
 
 /// Applies an arrived bundle — **the counterpart of ``HandoffModel``.**
 ///
@@ -87,7 +88,7 @@ public struct Takeover {
     /// their own methods that exist only there. For testing, a separate service name is
     /// enough — it then reaches into a Keychain of its own and not the one of the running
     /// device.
-    private let keychain: SecureStore
+    private let keychain: any KeyValueStore
     private let listen: PlaylistStore
     private let trust: CertificateTrustStore
     private let store: UserDefaults
@@ -99,7 +100,7 @@ public struct Takeover {
     private let ledgerStore: any KeyValueStore
 
     public init(
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         listen: PlaylistStore = .onDevice(),
         trust: CertificateTrustStore = CertificateTrustStore(),
         store: UserDefaults = .standard,

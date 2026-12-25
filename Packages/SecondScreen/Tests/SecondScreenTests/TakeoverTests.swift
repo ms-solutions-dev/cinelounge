@@ -21,9 +21,9 @@ struct TakeoverTests {
     ///   check would write into the file of the running device.
     private func setup(
         shelves: any KeyValueStore = InMemoryStore()
-    ) -> (Takeover, SecureStore, PlaylistStore, UserDefaults) {
+    ) -> (Takeover, any KeyValueStore, PlaylistStore, UserDefaults) {
         let name = "probe.\(UUID().uuidString)"
-        let secureStore = SecureStore(service: name)
+        let secureStore = InMemoryStore()
         let listen = PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore())
         let store = UserDefaults(suiteName: name) ?? .standard
         let takeover = Takeover(
@@ -56,7 +56,7 @@ struct TakeoverTests {
         let name = "probe.\(UUID().uuidString)"
         let trust = CertificateTrustStore(store: InMemoryStore())
         let takeover = Takeover(
-            keychain: SecureStore(service: name),
+            keychain: InMemoryStore(),
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
             trust: trust, store: UserDefaults(suiteName: name) ?? .standard)
 
@@ -120,7 +120,7 @@ struct TakeoverTests {
     @Test("Parental controls are in place only once their PIN is in place")
     func parentalControlsWithPIN() {
         let name = "probe.\(UUID().uuidString)"
-        let secureStore = SecureStore(service: name)
+        let secureStore = InMemoryStore()
         let store = UserDefaults(suiteName: name) ?? .standard
         let takeover = Takeover(
             keychain: secureStore,
@@ -156,7 +156,7 @@ struct TakeoverTests {
     @Test("An unknown age tier does not arrive as a guessed limit")
     func unknownTierIsDiscarded() {
         let name = "probe.\(UUID().uuidString)"
-        let secureStore = SecureStore(service: name)
+        let secureStore = InMemoryStore()
         let takeover = Takeover(
             keychain: secureStore,
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
@@ -186,7 +186,7 @@ struct TakeoverTests {
     @Test("An existing PIN is not overwritten by a bundle")
     func bundleDoesNotLiftLock() {
         let name = "probe.\(UUID().uuidString)"
-        let secureStore = SecureStore(service: name)
+        let secureStore = InMemoryStore()
         let store = UserDefaults(suiteName: name) ?? .standard
 
         // This TV already has a responsible person.
@@ -222,7 +222,7 @@ struct TakeoverTests {
     @Test("A fresh TV accepts the parental controls")
     func withoutOwnPINItIsApplied() {
         let name = "probe.\(UUID().uuidString)"
-        let secureStore = SecureStore(service: name)
+        let secureStore = InMemoryStore()
         let store = UserDefaults(suiteName: name) ?? .standard
         let takeover = Takeover(
             keychain: secureStore,

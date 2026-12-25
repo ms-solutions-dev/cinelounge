@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The own decoder against Apple's own** — on the Mac we have
 /// both, and that is exactly why it can be demonstrated here what nobody can

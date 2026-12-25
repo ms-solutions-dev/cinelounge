@@ -29,7 +29,7 @@ import unicodedata
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "Packages/FeaturesPhone/Sources/FeaturesPhone"
 CATALOG_FILE = SOURCE / "Settings/SettingsCatalog.swift"
-PLACEHOLDER = SOURCE / "Shell/TabPlaceholder.swift"
+PLACEHOLDER = SOURCE / "Shell/ScreenHost+Content.swift"
 LANGUAGES = ROOT / "App/Resources/Localizable.xcstrings"
 # **The shared catalog counts too** (AP58 closing step): the settings search reads
 # through `AppLanguageSetting.text`, and that finds sentences from both — what both

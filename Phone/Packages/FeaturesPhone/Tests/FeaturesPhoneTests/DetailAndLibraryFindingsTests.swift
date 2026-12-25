@@ -179,7 +179,7 @@ struct DetailAndLibraryFindingsPhoneTests {
         #expect(alice != LibraryScreen.Rebuild(rule: .pending, account: "bob", profile: "p1"))
         #expect(alice != LibraryScreen.Rebuild(rule: .pending, account: "alice", profile: "p2"))
         #expect(alice != LibraryScreen.Rebuild(rule: Self.childRule, account: "alice", profile: "p1"))
-        let switchPoint = try SourceText.read("TabPlaceholder.swift", in: .featuresPhone)
+        let switchPoint = try SourceText.screenHosts()
         #expect(
             switchPoint.contains(
                 ".id(LibraryScreen.Rebuild(rule: model.parentalControls.rule, account: model.accountName))"))

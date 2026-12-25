@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import MediaContainers
 import PortalKit
 import Testing
 

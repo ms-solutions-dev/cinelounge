@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Tested on **real** frames from the Telve 1 HQ recording (2026-08-16) — the
 /// header fields of MPEG audio are table work, and table errors only show

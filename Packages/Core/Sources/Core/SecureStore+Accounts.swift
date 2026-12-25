@@ -51,19 +51,19 @@ public struct ServerCredentials: Sendable, Equatable, Codable {
     }
 }
 
-extension SecureStore {
+extension KeyValueStore {
 
-    private static let credentialsKey = "server.credentials"
+    private static var credentialsKey: String { "server.credentials" }
 
     public func saveCredentials(_ credentials: ServerCredentials) throws {
         let data = try JSONEncoder().encode(credentials)
-        guard let json = String(data: data, encoding: .utf8) else { throw Failure.malformed }
+        guard let json = String(data: data, encoding: .utf8) else { throw SecureStore.Failure.malformed }
         try set(json, for: Self.credentialsKey)
     }
 
     public func loadCredentials() throws -> ServerCredentials {
         let json = try value(for: Self.credentialsKey)
-        guard let data = json.data(using: .utf8) else { throw Failure.malformed }
+        guard let data = json.data(using: .utf8) else { throw SecureStore.Failure.malformed }
         return try JSONDecoder().decode(ServerCredentials.self, from: data)
     }
 
@@ -72,9 +72,9 @@ extension SecureStore {
     }
 }
 
-extension SecureStore {
+extension KeyValueStore {
 
-    private static let accountsKey = "server.accounts"
+    private static var accountsKey: String { "server.accounts" }
 
     /// **Several sessions per server instead of one overall.**
     ///
@@ -109,7 +109,7 @@ extension SecureStore {
         }
         list.append(credential)
         let data = try JSONEncoder().encode(list)
-        guard let json = String(data: data, encoding: .utf8) else { throw Failure.malformed }
+        guard let json = String(data: data, encoding: .utf8) else { throw SecureStore.Failure.malformed }
         try set(json, for: Self.accountsKey)
     }
 
@@ -140,7 +140,7 @@ extension SecureStore {
         var count = zip(list, relocated).filter { $0 != $1 }.count
         if count > 0 {
             let data = try JSONEncoder().encode(relocated)
-            guard let json = String(data: data, encoding: .utf8) else { throw Failure.malformed }
+            guard let json = String(data: data, encoding: .utf8) else { throw SecureStore.Failure.malformed }
             try set(json, for: Self.accountsKey)
         }
 
@@ -164,7 +164,7 @@ extension SecureStore {
             !($0.serverURL == server && $0.userID == user)
         }
         let data = try JSONEncoder().encode(list)
-        guard let json = String(data: data, encoding: .utf8) else { throw Failure.malformed }
+        guard let json = String(data: data, encoding: .utf8) else { throw SecureStore.Failure.malformed }
         try set(json, for: Self.accountsKey)
     }
 
@@ -178,14 +178,14 @@ extension SecureStore {
             let found = allAccounts().first(where: {
                 $0.serverURL == server && $0.userID == user
             })
-        else { throw Failure.notFound }
+        else { throw SecureStore.Failure.notFound }
         try saveCredentials(found)
     }
 }
 
-extension SecureStore {
+extension KeyValueStore {
 
-    private static let omdbKeyName = "omdb.apikey"
+    private static var omdbKeyName: String { "omdb.apikey" }
 
     /// The personal access to the rating service.
     ///
@@ -195,7 +195,7 @@ extension SecureStore {
         try? value(for: Self.omdbKeyName)
     }
 
-    private static let malKeyName = "mal.clientid"
+    private static var malKeyName: String { "mal.clientid" }
 
     /// The client ID for MyAnimeList (AP68) — like the OMDb key a personal access that the user
     /// creates at myanimelist.net/apiconfig.
@@ -221,7 +221,7 @@ extension SecureStore {
         }
     }
 
-    private static let tmdbKeyName = "tmdb.apikey"
+    private static var tmdbKeyName: String { "tmdb.apikey" }
 
     /// The personal access to the film database — for a person's career.
     ///

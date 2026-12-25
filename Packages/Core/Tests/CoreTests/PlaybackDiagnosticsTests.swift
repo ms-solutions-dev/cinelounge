@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The playback side of the diagnosis: the old names carry on, and the
 /// fact sheet names engine and decoder.

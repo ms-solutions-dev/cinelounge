@@ -35,8 +35,8 @@ IDS = SOURCE / "Models/SheetID.swift"
 
 # The files that draw a sheet — each carries a `.sheet(` host or is the content
 # of one. What is searched for is not the host but the `switch id`: the host
-# hangs in ShellView, the content in TabPlaceholder.
-HOSTS = ("Shell/TabPlaceholder.swift", "Detail/DetailView.swift", "Player/SpielerView.swift")
+# hangs in ShellView, the content in SheetHost.
+HOSTS = ("Shell/SheetHost.swift", "Detail/DetailView.swift", "Player/PlayerView.swift")
 
 # **This gate does not ask the reverse question**, and that is a decision.
 #
@@ -86,7 +86,7 @@ def drawn(open_ids: dict[str, set[str]]) -> set[str]:
     """IDs with a branch of their own — the placeholder does not count.
 
     **A `default` that draws something covers its host completely.**
-    ``SpielerView`` carries `default: spurwahl`: there the track picker is the
+    ``PlayerView`` carries `default: spurwahl`: there the track picker is the
     normal case and the other branches are the exceptions. Whoever does not count
     that reports a finding where there is none — and a gate that goes red
     without a finding costs more than it protects.

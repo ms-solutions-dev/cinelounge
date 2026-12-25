@@ -34,7 +34,7 @@ struct PlayerRepackagerTests {
     @Test("The player goes through the shared chain and applies the correction")
     func connected() throws {
         let model = SourceText.strippingCommentLines(
-            try SourceText.read("SpielerModel.swift", in: .featuresPhone))
+            try SourceText.read("PlayerModel.swift", in: .featuresPhone))
         #expect(model.contains("RemuxStart.fallback("))
         #expect(model.contains("case .lastAttempt"))
         #expect(model.contains("run.startAt"))

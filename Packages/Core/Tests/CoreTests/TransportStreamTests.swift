@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The reader for transport streams — tested on real material.
 ///

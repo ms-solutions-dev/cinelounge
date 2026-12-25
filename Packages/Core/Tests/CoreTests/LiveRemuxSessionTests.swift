@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The whole bracket, from the network into the picture.**
 ///

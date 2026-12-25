@@ -36,7 +36,7 @@ public enum SignOut {
     /// - Returns: the running revocation — the checks wait for it, the program does not.
     @discardableResult
     public static func signOut(
-        _ credential: ServerCredentials, keychain: SecureStore,
+        _ credential: ServerCredentials, keychain: any KeyValueStore,
         revoke: @escaping Revocation = onServer
     ) -> Task<Void, Never> {
         do {

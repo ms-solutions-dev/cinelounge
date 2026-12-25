@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The seam probe: compares the finished pieces of the file remuxer with the
 /// **reference list of frames from ffprobe** — which presentation times are missing,

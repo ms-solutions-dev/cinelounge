@@ -4,7 +4,7 @@ import Testing
 @testable import ProfileKit
 
 /// When a sync happens — and when the brake is on.
-@Suite("The sync cadence")
+@Suite("The sync cadence", .serialized)
 @MainActor
 struct SyncCadenceTests {
 
@@ -62,7 +62,7 @@ struct SyncCadenceTests {
     /// the others. Whoever keeps a hook of their own for each place forgets one of them
     /// at the next screen, and then exactly that one does not sync.
     @Test("The call passes the reason through without deciding itself")
-    func call() {
+    func call() async throws {
         // A collector with a lock: The call is `@Sendable` because it may come from any
         // thread — exactly for that reason the check must not capture a plain variable.
         let called = Collector()
@@ -72,6 +72,12 @@ struct SyncCadenceTests {
         SyncCall.call(.continueWatching)
         SyncCall.call(.profileSwitch)
         #expect(called.all == [.continueWatching, .profileSwitch])
+
+        // Zapping through five channels makes one pass, after the last (AP97, N1).
+        for _ in 1...5 { SyncCall.callWhenSettled(.byHand, after: .milliseconds(200)) }
+        #expect(called.all.count == 2)
+        try await Task.sleep(for: .seconds(1))
+        #expect(called.all == [.continueWatching, .profileSwitch, .byHand])
     }
 
     /// Without a set call nothing happens — and **without a crash**. A preview, a

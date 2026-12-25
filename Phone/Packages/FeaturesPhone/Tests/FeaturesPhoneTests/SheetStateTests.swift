@@ -71,8 +71,11 @@ struct SheetStateTests {
     /// **Thirty-one since 2026-09-26** — `infoBoard` (AP58 G1, A4): cast, further
     /// episodes and similar titles from the player — on the TV the area below, here a
     /// sheet of its own, because the track sheet already carries audio, subtitles and speed.
-    @Test("Thirty-one sheets, each with a reason")
+    ///
+    /// **Thirty-two since 2026-12-07** — `sportChannels` (AP96, S5): the stations of a match,
+    /// with origin and current programme, as on the TV's channel picker.
+    @Test("Thirty-two sheets, each with a reason")
     func count() {
-        #expect(SheetID.allCases.count == 31)
+        #expect(SheetID.allCases.count == 32)
     }
 }

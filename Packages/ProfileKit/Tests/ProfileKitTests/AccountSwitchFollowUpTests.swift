@@ -22,7 +22,7 @@ struct AccountSwitchFollowUpTests {
         let ledger = InMemoryStore()
         let pins = InMemoryStore()
         let device = InMemoryStore()
-        let session = SecureStore(service: "probe.\(UUID().uuidString)")
+        let session = InMemoryStore()
         let papa: Profile
         let kind: Profile
     }

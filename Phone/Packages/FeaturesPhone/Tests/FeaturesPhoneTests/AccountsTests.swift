@@ -11,8 +11,8 @@ import Testing
 @Suite("Accounts")
 struct AccountsTests {
 
-    private static func makeStore() -> SecureStore {
-        SecureStore(service: "probe.\(UUID().uuidString)")
+    private static func makeStore() -> any KeyValueStore {
+        InMemoryStore()
     }
 
     /// **Since 2026-09-20 the shared type from `ParentalControls`** (AP40) — and

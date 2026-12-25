@@ -258,7 +258,7 @@ struct PlayerEquivalenceTests {
 
     @Test("The view carries board, chapters, live and speed")
     func wired() throws {
-        let view = try SourceText.read("SpielerView.swift", in: .featuresPhone)
+        let view = try SourceText.read("PlayerView.swift", in: .featuresPhone)
         #expect(view.contains("case .infoBoard:"))
         #expect(view.contains("model.skipChapter(forward: forward)"))
         #expect(view.contains("model.backToLive()"))

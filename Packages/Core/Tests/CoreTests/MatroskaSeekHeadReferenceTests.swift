@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **F-002 (2026-09-28):** "Lone Ascent" S01E14 — the first SeekHead names only a
 /// second SeekHead at the end of the file, and only that one names the cues.

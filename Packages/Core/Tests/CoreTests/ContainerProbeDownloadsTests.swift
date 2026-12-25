@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The probe asks no more than necessary** (AP69, 2026-10-11): the start from the
 /// downloads instead of a connection, and one finding per address stays remembered.

@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The audio probe: runs a TS recording through the same repackager as the
 /// direct renderer and measures the sound that comes out — frame building in the

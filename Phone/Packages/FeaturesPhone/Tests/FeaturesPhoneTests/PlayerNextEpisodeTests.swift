@@ -76,7 +76,7 @@ struct PlayerNextEpisodeTests {
 
     @Test("The view wires the button to playNext and not to back")
     func buttonIsWired() throws {
-        let view = try SourceText.read("SpielerView.swift", in: .featuresPhone)
+        let view = try SourceText.read("PlayerView.swift", in: .featuresPhone)
         guard let start = view.range(of: "NextEpisode(\n") ?? view.range(of: "NaechsteFolge(titel:")
         else {
             Issue.record("Button not found")

@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The stream dried up without a word** — stall level 1, 2026-09-24.
 ///

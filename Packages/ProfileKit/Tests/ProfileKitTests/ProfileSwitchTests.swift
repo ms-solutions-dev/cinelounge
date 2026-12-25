@@ -12,15 +12,15 @@ struct ProfileSwitchTests {
     private static let server = URL(string: "https://vault.example:8096")!
 
     /// A separate Keychain per check — otherwise it reaches into the device's.
-    private static func sharedStore() -> SecureStore {
-        SecureStore(service: "probe.\(UUID().uuidString)")
+    private static func sharedStore() -> any KeyValueStore {
+        InMemoryStore()
     }
 
     private static func credential(_ name: String) -> Access {
         .jellyfin(server: server, userID: name.lowercased(), username: name)
     }
 
-    private static func enter(_ sharedStore: SecureStore, _ name: String) {
+    private static func enter(_ sharedStore: any KeyValueStore, _ name: String) {
         try? sharedStore.memorize(
             ServerCredentials(
                 serverURL: server, userID: name.lowercased(), username: name,

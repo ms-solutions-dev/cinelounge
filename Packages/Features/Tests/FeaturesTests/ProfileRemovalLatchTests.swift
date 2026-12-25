@@ -18,12 +18,12 @@ struct ProfileRemovalLatchTests {
     struct Setup {
         let model: ProfileModel
         let store: InMemoryStore
-        let keychain: SecureStore
+        let keychain: any KeyValueStore
     }
 
     func setup() -> Setup {
         let store = InMemoryStore()
-        let keychain = SecureStore(service: "probe.\(UUID().uuidString)")
+        let keychain = InMemoryStore()
         let model = ProfileModel(
             keychain: keychain, store: store, cloud: { nil },
             startStore: UserDefaults(suiteName: "probe.\(UUID().uuidString)")!)

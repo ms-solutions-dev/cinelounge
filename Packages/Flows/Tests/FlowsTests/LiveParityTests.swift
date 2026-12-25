@@ -1,6 +1,7 @@
 import Core
 import Foundation
 import ParentalControls
+import Sport
 import Testing
 
 @testable import Flows
@@ -186,25 +187,26 @@ struct LiveParityTests {
 
     // MARK: - B6 · Filter
 
-    @Test("\"Reminded\" takes match and club, \"Occupied\" only sealed rows")
+    /// Since AP96 "Mine" replaces "Reminded", and "Occupied" is gone — its information stands at
+    /// the row ("Sender vermutet").
+    @Test("\"Mine\" takes match and club")
     func rememberFilter() {
-        func match(_ id: String, _ title: String, taken: Bool = false) -> SportEvent {
+        func match(_ id: String, _ title: String) -> SportEvent {
             SportEvent(
                 id: id, kind: .football, competition: nil, title: title, start: Self.now,
-                end: Self.now.addingTimeInterval(7200), epgIDs: [], isVerified: taken)
+                end: Self.now.addingTimeInterval(7200), epgIDs: [])
         }
         var watchlist = SportReminderList()
         watchlist.toggleMatch("a")
         watchlist.toggleTeam("Bergland")
-        let a = match("a", "X - Y")
-        let b = match("b", "Bergland - Z", taken: true)
-        let c = match("c", "Q - R")
-        #expect(
-            [a, b, c].filter { SportsSchedule.matches($0, .bookmarked, watchlist: watchlist) }.map(\.id) == [
-                "a", "b",
-            ])
-        #expect(
-            [a, b, c].filter { SportsSchedule.matches($0, .taken, watchlist: watchlist) }.map(\.id) == ["b"])
-        #expect([a, b, c].filter { SportsSchedule.matches($0, .all, watchlist: watchlist) }.count == 3)
+        let a = match("a", "Xanten - Yorvik")
+        let b = match("b", "Bergland - Zelthof")
+        let c = match("c", "Quellbach - Rabenau")
+        func passing(_ chip: SportsSchedule.Chip) -> [String] {
+            [a, b, c].filter { SportsSchedule.applies(chip, to: $0, watchlist: watchlist, now: Self.now) }
+                .map(\.id)
+        }
+        #expect(passing(.mine) == ["a", "b"])
+        #expect(passing(.all).count == 3)
     }
 }

@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The own piece writer, and whether AVFoundation believes it.**
 ///

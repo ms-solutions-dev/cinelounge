@@ -26,17 +26,19 @@ import Testing
 /// — and that exists long before the view is built.
 @Test("The Home screen sources are not set only at startup")
 func startSourcesStandBeforeTheFirstFrame() throws {
-    let content = try SourceText.read("MainView.swift", in: .features)
+    let content = try SourceText.readType("MainView", in: .features)
     let rows = content.split(separator: "\n", omittingEmptySubsequences: false)
 
-    guard let start = rows.firstIndex(where: { $0.contains("private func onStart() async {") })
+    guard let start = rows.firstIndex(where: { $0.contains("    func onStart() async {") })
     else {
         Issue.record("beimStart() not found — was the method renamed?")
         return
     }
     // Until the next method at the same level.
     let end =
-        rows[(start + 1)...].firstIndex { $0.hasPrefix("    private func ") || $0.hasPrefix("    func ") }
+        rows[(start + 1)...].firstIndex {
+            $0.hasPrefix("    private func ") || $0.hasPrefix("    func ") || $0 == "}"
+        }
         ?? rows.endIndex
 
     var found: [String] = []

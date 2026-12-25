@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Files over two gigabytes — the bug that only hit the big films.
 ///

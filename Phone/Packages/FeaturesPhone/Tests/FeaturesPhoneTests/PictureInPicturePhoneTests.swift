@@ -50,7 +50,7 @@ struct PictureInPicturePhoneTests {
             try SourceText.read("PinchGesture.swift", in: .featuresPhone))
         #expect(gesture.contains(".simultaneousGesture(pinch"))
         let player = SourceText.strippingCommentLines(
-            try SourceText.read("SpielerView.swift", in: .featuresPhone))
+            try SourceText.read("PlayerView.swift", in: .featuresPhone))
         let surface = try #require(player.range(of: "VideoSurface(host:"))
         #expect(
             !player[surface.upperBound...].prefix(400).contains(".withPinch("),

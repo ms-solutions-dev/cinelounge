@@ -46,6 +46,8 @@ from typing import Any
 
 import requests
 
+from .proxy import guard
+
 # What marks a playlist — by content type, or by the path when the host says
 # `application/octet-stream` about everything. Same pattern as the relay's.
 _IST_LISTE = re.compile(r"mpegurl|x-mpegURL|vnd\.apple|dash\+xml", re.I)
@@ -259,7 +261,12 @@ def begin(
 
     try:
         answer = requests.get(
-            address, headers=dict(headers or {}), stream=True, timeout=30, proxies=_proxies(via)
+            address,
+            headers=dict(headers or {}),
+            stream=True,
+            timeout=30,
+            proxies=_proxies(via),
+            hooks=guard(via),
         )
     except Exception:  # the caller then takes the ordinary way
         return None
@@ -329,6 +336,7 @@ def begin_chunked(
             stream=True,
             timeout=20,
             proxies=_proxies(via),
+            hooks=guard(via),
         )
     except Exception:
         return None
@@ -376,6 +384,7 @@ def begin_chunked(
                         stream=True,
                         timeout=30,
                         proxies=_proxies(via),
+                        hooks=guard(via),
                     )
                     if answer.status_code != 206:
                         answer.close()

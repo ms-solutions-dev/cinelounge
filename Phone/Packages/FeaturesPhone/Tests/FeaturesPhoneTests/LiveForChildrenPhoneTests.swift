@@ -4,6 +4,7 @@ import ParentalControls
 import PlaylistKit
 import ProfileKit
 import SourceProbe
+import Sport
 import Testing
 
 @testable import FeaturesPhone
@@ -274,7 +275,7 @@ struct LiveForChildrenPhoneTests {
         func callCount(_ character: String, in text: String, length: Int) -> [Substring] {
             text.ranges(of: character).map { text[$0.lowerBound...].prefix(length) }
         }
-        let placeholder = try code("TabPlaceholder.swift")
+        let placeholder = try SourceText.strippingCommentLines(SourceText.screenHosts())
         let live = callCount("LiveView(", in: placeholder, length: 200)
         #expect(live.count == 1)
         #expect(

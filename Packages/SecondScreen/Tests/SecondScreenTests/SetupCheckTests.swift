@@ -125,11 +125,11 @@ struct TakeoverCheckTests {
     private func takeover(
         listen: PlaylistStore,
         trust: CertificateTrustStore = CertificateTrustStore(store: InMemoryStore()),
-        secureStore: SecureStore? = nil
+        secureStore: (any KeyValueStore)? = nil
     ) -> Takeover {
         let name = "probe.\(UUID().uuidString)"
         return Takeover(
-            keychain: secureStore ?? SecureStore(service: name), listen: listen, trust: trust,
+            keychain: secureStore ?? InMemoryStore(), listen: listen, trust: trust,
             store: UserDefaults(suiteName: name) ?? .standard, shelfStore: InMemoryStore(),
             ledgerStore: InMemoryStore())
     }
@@ -338,7 +338,7 @@ struct TakeoverSessionCheckTests {
     @Test("An existing session stays, whoever is currently watching stays untouched")
     func sessionStays() throws {
         let name = "probe.\(UUID().uuidString)"
-        let secureStore = SecureStore(service: name)
+        let secureStore = InMemoryStore()
         let kind = ServerCredentials(
             serverURL: URL(string: "http://media.example:8096")!, userID: "kind", username: "Child",
             accessToken: "token-kind")
@@ -367,7 +367,7 @@ struct TakeoverSessionCheckTests {
     @Test("Without a session the bundle becomes the sign-in")
     func initialSetupSignsIn() throws {
         let name = "probe.\(UUID().uuidString)"
-        let secureStore = SecureStore(service: name)
+        let secureStore = InMemoryStore()
         Takeover(
             keychain: secureStore,
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),

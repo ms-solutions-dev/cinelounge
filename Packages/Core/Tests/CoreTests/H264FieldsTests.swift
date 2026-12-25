@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **Fields — the reason why half of the Turkish channel list showed no
 /// picture.**

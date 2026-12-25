@@ -15,6 +15,8 @@ struct HomeView: View {
     @StateObject private var model: HomeModel
     @FocusState private var focus: String?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverActive
     /// The accent follows whatever is currently in focus. That way the
     /// series color moves with the gaze instead of sticking to one place.
     @State private var palette = AccentPalette.brand
@@ -339,7 +341,12 @@ struct HomeView: View {
         // itself: That is swapped for the next title on every switch,
         // and a timer attached to it dies with it — the switch then happened
         // exactly once. Up here the place persists.
-        .task {
+        //
+        // **Not with "Reduce Motion" and not with VoiceOver running** (AP97, 2026-12-25) — the
+        // phone has done it this way since 2026-09-06: a hero area that advances by itself takes
+        // the title away while it is being read out. Paging by hand stays.
+        .task(id: pagesByItself) {
+            guard pagesByItself else { return }
             while !Task.isCancelled {
                 let before = heroIndex
                 try? await Task.sleep(for: Self.heroInterval)
@@ -379,9 +386,11 @@ struct HomeView: View {
     }
 
     /// Pages on in the hero area and wraps around.
+    private var pagesByItself: Bool { !reduceMotion && !voiceOverActive }
+
     private func advanceHero(by offset: Int, count: Int) {
         guard count > 1 else { return }
-        withAnimation(.easeInOut(duration: 0.55)) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.55)) {
             heroIndex = (heroIndex + offset + count) % count
         }
     }

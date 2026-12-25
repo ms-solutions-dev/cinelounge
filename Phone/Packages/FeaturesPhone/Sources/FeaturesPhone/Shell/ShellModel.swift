@@ -32,7 +32,7 @@ public final class ShellModel {
     /// **That is why the request lives here.** The detail page holds its own (it is itself the
     /// host of the sheet there); the four tab screens are not — for them the sheet hangs on the
     /// shell, and a request held in one of the four views would be unreachable for the
-    /// ``SheetPlaceholder``.
+    /// ``SheetHost``.
     public var downloadRequest: DownloadRequest?
 
     /// The long press on a tile wants to download.
@@ -110,7 +110,7 @@ public final class ShellModel {
 
     /// The remote — **one for the app and not one per screen.**
     ///
-    /// **Until 2026-09-12 it was created in ``TabPlaceholder``**, that is, when entering the
+    /// **Until 2026-09-12 it was created in ``ScreenHost``**, that is, when entering the
     /// remote screen, and died when leaving it. That meant "where is playback happening" was
     /// not a question one could ask anywhere else: the button in the header opened a sheet
     /// whose Apple TV row was hard-wired to "unreachable" (`isTVReachable: false`), and
@@ -372,7 +372,7 @@ public final class ShellModel {
 
     /// Which channel list is currently being edited — **the payload of the edit path.**
     ///
-    /// **On the model and not on the view.** ``TabPlaceholder`` is created anew at every
+    /// **On the model and not on the view.** ``ScreenHost`` is created anew at every
     /// step of the overlay; a `@State` there would not survive the push, and the edit view
     /// would get an empty list. The same consideration as with the payload of the tab stack
     /// (``Navigator/job(zu:)``) — only the overlay so far needs exactly one, and a board
@@ -382,13 +382,13 @@ public final class ShellModel {
     /// Whether the downloads lie as a drawer above Home.
     ///
     /// **On the model and not in the view** — for the same reason as ``toEdit``:
-    /// ``TabPlaceholder`` is created anew at every step, and a `@State` there would survive
+    /// ``ScreenHost`` is created anew at every step, and a `@State` there would survive
     /// neither a tab switch nor an opened detail page. Anyone who goes from a download into a
     /// detail page and comes back should stand where they were.
     ///
     /// **Only Home has it.** From elsewhere — from a state, for instance — the downloads still
     /// lead via the stack of the tab one is currently in; there they are a destination and not
-    /// the neighbor (``TabPlaceholder/downloadsRoute``).
+    /// the neighbor (``ScreenHost/downloadsRoute``).
     public var drawer = false
 
     /// The name in the profile picture.

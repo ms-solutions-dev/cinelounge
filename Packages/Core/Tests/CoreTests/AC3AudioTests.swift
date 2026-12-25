@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **AC-3 is not the special case it was long taken for.** 974 of 1408 titles in
 /// the catalog carry it as an audio track — it is the most common audio format of

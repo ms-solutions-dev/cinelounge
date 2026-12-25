@@ -34,7 +34,7 @@ public final class ProfileManagement {
 
     /// This device's Keychain — **readable within the module** for a profile's limit
     /// (``save(_:existing:)``), so that it lands where PIN and session also live.
-    let keychain: SecureStore
+    let keychain: any KeyValueStore
     private let store: any KeyValueStore
 
     /// The channel lists — **only to notify them after a switch.**
@@ -65,7 +65,7 @@ public final class ProfileManagement {
     private let deviceLists: @MainActor () -> PlaylistStore?
 
     public init(
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         store: any KeyValueStore = FileStore(),
         listen: PlaylistStore? = nil,
         cloud: @escaping @MainActor () -> ProfileCloud? = { ProfileCloud.attached },

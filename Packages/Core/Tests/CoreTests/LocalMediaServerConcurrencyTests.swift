@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **A hanging build does not hold the whole server** (AP72, 2026-10-11). Until then the
 /// provider ran on a single serial queue: An MKV piece with a 20 s deadline made the list and

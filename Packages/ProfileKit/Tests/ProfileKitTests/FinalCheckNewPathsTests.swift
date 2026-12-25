@@ -17,7 +17,7 @@ struct FinalCheckNewPathsTests {
     @Test("N-1: The result says the session was emptied")
     func sessionClearedReported() throws {
         try ProfilePointer.als(nil) {
-            let sharedStore = SecureStore(service: "abschluss.\(UUID().uuidString)")
+            let sharedStore = InMemoryStore()
             defer { try? sharedStore.clearCredentials() }
             let address = URL(string: "https://jf.example")!
             try sharedStore.memorize(

@@ -1,5 +1,6 @@
 import Core
 import DesignSystemPhone
+import Flows
 import Foundation
 import PlaylistKit
 import SwiftUI
@@ -22,18 +23,41 @@ import SwiftUI
 ///
 /// **The age is shown, not only the action.** "Refresh" alone leaves open
 /// whether it is necessary; "from 2026-09-02, 22:14" answers the question before it is asked.
+///
+/// **Since AP96 two additions, the same as on the TV:** from 24 hours the age stands in the
+/// warning colour (``Flows/SportsSchedule/isStale(_:now:)``) — the guide reaches about a day,
+/// so an older one shows a thinned-out evening. And when the schedule refreshes the guide by
+/// itself (older than six hours, see ``Flows/SportsSchedule/refreshesByItself(lastFetched:lastFailure:now:isPlaying:isFetching:)``),
+/// a line says so: a list that changes under one's thumb without a word looks broken.
 struct ProgramAge: View {
 
     let state: ProgrammeState
     let isRefreshing: Bool
+    /// Whether the refresh running right now was started by the schedule itself.
+    var refreshesByItself = false
+    /// **The TV's line in the schedule**: "Guide: 3 hours old" from the shared words
+    /// (``Flows/SportsSchedule/ageWords(_:)``) instead of the channel list's "Guide from 18:05 ·
+    /// 12,345 programmes" — the same sentence on both devices (Gegenprüfung SOLL-9, M7).
+    var inAgeWords = false
     let fresh: () -> Void
 
     var body: some View {
         HStack(spacing: Metrics.targetSpacing) {
-            Text(verbatim: text)
-                .font(TypeLevel.label.font)
-                .foregroundStyle(ColorRole.textQuiet.color)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: text)
+                    .font(TypeLevel.label.font)
+                    .foregroundStyle(
+                        SportsSchedule.isStale(state.recent, now: Date())
+                            ? ColorRole.progress.color : ColorRole.textQuiet.color
+                    )
+                    .lineLimit(1)
+                if refreshesByItself && isRefreshing {
+                    Text(appKey: "sport.refreshing")
+                        .font(TypeLevel.label.font)
+                        .foregroundStyle(ColorRole.textMatt.color)
+                        .lineLimit(1)
+                }
+            }
 
             Spacer(minLength: 0)
 
@@ -55,7 +79,10 @@ struct ProgramAge: View {
 
     /// **Two cases, two sentences.** "0 broadcasts" with a date in front would be
     /// information about a cache that does not exist.
-    private var text: String {
+    var text: String {
+        if inAgeWords {
+            return SportsSchedule.ageWords(SportsSchedule.age(of: state.recent, now: Date()))
+        }
         guard state.broadcasts > 0, let recent = state.recent else {
             return AppLanguageSetting.text("live.guideMissing")
         }

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The disk ring and its interplay with the downloads (AP9).
 @Suite("The disk ring")

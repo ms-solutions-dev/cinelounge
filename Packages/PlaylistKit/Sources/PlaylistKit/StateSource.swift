@@ -182,11 +182,12 @@ public actor StateSource<Source: ContentSource>: ContentSource {
     }
 
     public func beginSession(for itemID: String) async throws {
+        if books { await state.begin(itemID) }
         try await source.beginSession(for: itemID)
     }
 
     public func endSession(for itemID: String, at position: TimeInterval) async throws {
-        if books { await state.setPosition(position, of: nil, for: itemID) }
+        if books { await state.end(itemID, at: position) }
         try await source.endSession(for: itemID, at: position)
     }
 

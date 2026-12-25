@@ -2,6 +2,7 @@ import Core
 import Foundation
 import ParentalControls
 import PlaylistKit
+import Sport
 import Testing
 
 @testable import FeaturesPhone
@@ -20,12 +21,12 @@ import Testing
 @Suite("Settings")
 struct SettingsTests {
 
-    private static func makeStore() -> SecureStore {
-        SecureStore(service: "probe.\(UUID().uuidString)")
+    private static func makeStore() -> any KeyValueStore {
+        InMemoryStore()
     }
 
     @MainActor
-    private static func model(_ secureStore: SecureStore) -> SettingsModel {
+    private static func model(_ secureStore: any KeyValueStore) -> SettingsModel {
         SettingsModel(
             state: SetupState(
                 keychain: secureStore,

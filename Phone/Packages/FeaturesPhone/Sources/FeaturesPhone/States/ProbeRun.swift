@@ -5,7 +5,7 @@ import SwiftUI
 /// The views that exist only for inspection — and how to reach them.
 ///
 /// **Why they branch off before the shell and not inside it** (seen on 2026-09-05 in the simulator:
-/// a black screen). The probes hung in the ``TabPlaceholder``, that is, behind the tab bar.
+/// a black screen). The probes hung in the ``ScreenHost``, that is, behind the tab bar.
 /// Since the stay comes from the environment, an app without a configured source has **no
 /// tabs** — and thus no placeholder in which a probe could have appeared. Of all cases, the one
 /// you want to look at was the only one in which it did not work.

@@ -24,7 +24,7 @@ struct FinalCheckWrapperTests {
             let address = URL(string: "https://jf.example")!
             let parentCredentials = ServerCredentials(
                 serverURL: address, userID: "papa", username: "Papa", accessToken: "m")
-            let sharedStore = SecureStore(service: "abschluss.\(UUID().uuidString)")
+            let sharedStore = InMemoryStore()
             defer { try? sharedStore.clearCredentials() }
             try sharedStore.memorize(parentCredentials)
             try sharedStore.switchTo(server: address, user: "papa")

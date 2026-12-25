@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Measuring probe for the on-device finding "Sola Sport Mix FHD: 37 MB received, 0
 /// segments cut" (2026-08-16) — the real recording through the real remuxer. Runs only

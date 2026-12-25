@@ -94,6 +94,9 @@ targets:
         buildPhase: resources
     dependencies:
       - package: Core
+        product: Core
+      - package: Core
+        product: MediaContainers
       - package: DesignSystem
       - package: JellyfinKit
       - package: RatingsKit

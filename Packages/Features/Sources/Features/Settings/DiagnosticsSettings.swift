@@ -2,6 +2,7 @@ import Core
 import DesignSystem
 import Flows
 import JellyfinKit
+import MediaContainers
 import SwiftUI
 
 /// The latest requests, readable **on the TV**.

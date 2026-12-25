@@ -304,22 +304,21 @@ private func stateWithLimit() -> (ParentalControlsState, InMemoryStore) {
     #expect(state().limit == nil)
 }
 
-/// **There is deliberately no attempt counter**, and this check holds the decision fast so
-/// that it is not "retrofitted" later.
+/// **A pause only after ten failures in a row** (AP97, decision of 2026-12-25).
 ///
-/// Four digits are 10,000 possibilities, and every entry on the remote costs seconds —
-/// whoever wants to guess needs days. A lock after three failed attempts would reliably hit
-/// the parent who mistyped, and they would then have a device that no longer obeys them. The
-/// protection against onlookers is the **shuffled keyboard** in the ``PinSheet``, which is
-/// re-rolled after every failed attempt — not a counter.
+/// Until then this check held the opposite fast: no counter at all, because a lock after three
+/// attempts reliably hits the parent who mistyped. That reason still holds and is the first half
+/// here. The second half is new: ten in a row is no typo, and then even the right PIN waits a
+/// minute (``Core/PinAttempts``).
 @MainActor
-@Test func thereIsNoAttemptCounter() {
+@Test func aPauseComesOnlyAfterTenFailures() {
     let state = stateWithPin(kind: true)
-    for _ in 0..<20 {
-        #expect(state.isAllowed(finished: "kontowechsel") == false)
-        #expect(state.verify("0000") == false)
-    }
-    // The right PIN still goes through afterwards — nobody is locked out.
-    #expect(state.verify("1234"))
-    #expect(state.isAllowed(finished: "kontowechsel"))
+    #expect(!state.isAllowed(finished: "kontowechsel"), "opens the question")
+    for _ in 0..<9 { #expect(state.verify("0000") == false) }
+    #expect(state.verify("1234"), "nine typos lock nobody out")
+
+    let guessed = stateWithPin(kind: true)
+    #expect(!guessed.isAllowed(finished: "kontowechsel"))
+    for _ in 0..<10 { #expect(guessed.verify("0000") == false) }
+    #expect(guessed.verify("1234") == false, "after ten, even the right PIN waits")
 }

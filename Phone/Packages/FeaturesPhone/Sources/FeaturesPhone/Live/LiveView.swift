@@ -5,6 +5,7 @@ import Foundation
 import NetworkStatus
 import ParentalControls
 import PlaylistKit
+import Sport
 import SwiftUI
 
 /// Tab 3: Channels and Sports in one tab.
@@ -43,6 +44,8 @@ public struct LiveView: View {
     @AppStorage("live.lastSide") private var sportRemembered = false
     @State private var isSportSelected = false
     @State private var isGroupSheetOpen = false
+    /// The match whose stations the sheet from the bottom shows (AP96, S5).
+    @State private var choosing: SportEvent?
     /// Which channel is opened — **the bundle and not its identifier.**
     ///
     /// **Why this is a sheet and not a view of the wrapper.** The wrapper drives its
@@ -97,6 +100,9 @@ public struct LiveView: View {
     /// **nowhere** — the tab is missing precisely for that reason.
     private let onFavoritesTap: (() -> Void)?
     private let playChannel: (Channel) -> Void
+    /// Whether a picture runs right now — the schedule then does not refresh the guide by
+    /// itself (AP96, Gegenprüfung MUSS-1). Until then the phone assumed `false` for good.
+    private let isPlaying: () -> Bool
     /// Play a past broadcast as a recording (A2).
     private let playRecording: (Channel, PlaybackJob.CatchUpRequest) -> Void
 
@@ -108,8 +114,10 @@ public struct LiveView: View {
         onFavoritesTap: (() -> Void)? = nil,
         matches: @escaping (Channel) -> Void = { _ in },
         playRecording: @escaping (Channel, PlaybackJob.CatchUpRequest) -> Void = { _, _ in },
-        location: LocationStatement.Location = .unknown
+        location: LocationStatement.Location = .unknown,
+        isPlaying: @escaping () -> Bool = { false }
     ) {
+        self.isPlaying = isPlaying
         self.location = location
         self.source = source
         self.withSport = withSport
@@ -121,13 +129,14 @@ public struct LiveView: View {
         let liveModel = LiveModel(
             source: source, loadPreferences: { LivePreferences.load(from: ProfileStore.playback) })
         _model = State(initialValue: liveModel)
-        // **The schedule names EPG IDs, the screen needs channel names.**
-        // The translation lives with the channel part, because that is where the channel list is; repeating it
-        // here would mean keeping the same board twice.
+        // **The schedule names EPG IDs, the screen needs stations.**
+        // The board lives with the channel part, because that is where the visible channel list
+        // is; repeating it here would mean keeping the same board twice.
         _sport = State(
             initialValue: withSport
                 ? SportModel(
-                    source: source, names: { [weak liveModel] in liveModel?.channelName(forEpg: $0) },
+                    source: source,
+                    stations: { [weak liveModel] in liveModel?.sportStations(for: $0) ?? [] },
                     loadSelection: { SportFilterSettings.load(from: SecureStore()) })
                 : nil)
         self.account = account
@@ -189,8 +198,13 @@ public struct LiveView: View {
                 withSport
                 && (ProcessInfo.processInfo.environment["CINELOUNGE_LIVE"] == "sport"
                     || sportRemembered)
+            // Entering: "All" (requirement 2026-08-16, Gegenprüfung SOLL-13).
+            sport?.enter()
         }
-        .onChange(of: isSportSelected) { _, fresh in if withSport { sportRemembered = fresh } }
+        .onChange(of: isSportSelected) { _, fresh in
+            if withSport { sportRemembered = fresh }
+            if fresh { sport?.enter() }
+        }
         .task {
             await model.load()
             jumpToLastChannel()
@@ -208,7 +222,10 @@ public struct LiveView: View {
             // the area is opened. The calculation runs over the program of an entire
             // day; whoever only wants to check which channel is on should not
             // pay for it.
-            if isSportSelected { await sport?.load(um: now) }
+            if isSportSelected {
+                await sport?.load(um: now)
+                await refreshScheduleIfOld()
+            }
         }
         .task {
             // **The clock for everything except the channel list.** The schedule hangs on it
@@ -388,6 +405,7 @@ public struct LiveView: View {
     /// A past broadcast as a recording — **the channel still goes into "Recently
     /// watched"**: whoever catches up has just watched the channel.
     private func playAfter(_ channel: Channel, start: Date, end: Date, title: String) {
+        model.stopRefresh()
         model.note(channel)
         playRecording(channel, PlaybackJob.CatchUpRequest(start: start, end: end, title: title))
     }
@@ -453,42 +471,92 @@ public struct LiveView: View {
             // would simply be a lie here: nobody has looked.
             withoutBacklog
 
-        case .empty:
-            StateBlock(
-                form: .info(
-                    StateInfo(
-                        icon: Glyph.Tab.live.outlined,
-                        headline: "sport.empty.title", message: "sport.empty.text"))
-            )
-            .frame(maxHeight: .infinity)
+        case .noWindow, .noSport:
+            // **The TV's causes, with age and button** (Gegenprüfung SOLL-10): with an old guide
+            // the sentence says so, the age stands in the warning colour, and the refresh is one
+            // tap away — until then this state had neither.
+            VStack(alignment: .leading, spacing: 0) {
+                ProgramAge(
+                    state: model.status, isRefreshing: model.isRefreshing,
+                    refreshesByItself: model.isAutoRefreshing, inAgeWords: true
+                ) {
+                    Task { await refreshBoth() }
+                }
+                StateBlock(
+                    form: .info(
+                        StateInfo(
+                            icon: Glyph.Tab.live.outlined,
+                            headline: "sport.empty.title",
+                            message: sport.state == .noWindow ? "sport.noWindow" : "sport.noSport"))
+                )
+                .frame(maxHeight: .infinity)
+            }
 
         case .settled:
+            let division = sport.division(um: now)
             VStack(alignment: .leading, spacing: 0) {
-                ProgramAge(state: model.status, isRefreshing: model.isRefreshing) {
+                ProgramAge(
+                    state: model.status, isRefreshing: model.isRefreshing,
+                    refreshesByItself: model.isAutoRefreshing, inAgeWords: true
+                ) {
                     Task { await refreshBoth() }
                 }
                 .padding(.bottom, 4)
 
                 SportFilter(
-                    sports: sport.sports, channels: sport.channelRow,
-                    selectedKind: sport.sportKind, selectedChannel: sport.channels,
-                    total: sport.all.count,
-                    rememberFilter: sport.rememberFilter,
-                    bookmarked: sport.count(.bookmarked), taken: sport.count(.taken),
-                    selectKind: { sport.select(sportKind: $0) },
-                    selectChannel: { sport.select(channels: $0) },
-                    selectBookmarkFilter: { sport.select(rememberFilter: $0) })
+                    chips: sport.chips(um: now), selected: sport.filter,
+                    select: { sport.select($0) })
 
                 SportList(
-                    segments: sport.segments(um: now),
-                    channelName: { sport.channelName($0) },
+                    rail: sport.rail(of: division),
+                    list: sport.list(of: division),
+                    listShowsRunning: sport.filter == .running,
+                    stations: { sport.stations(of: $0) },
                     watchlist: sport.watchlist,
                     now: now,
                     matches: playSport,
                     memorize: { sport.toggleMatch($0) },
                     followClub: { sport.episode(club: $0) },
-                    followCompetition: { sport.episode(competition: $0) })
+                    followCompetition: { sport.episode(competition: $0) },
+                    showAllRunning: { sport.select(.running) })
             }
+            .sheet(item: $choosing) { event in
+                SportChannelSheet(
+                    event: event, stations: sport.stations(of: event),
+                    programmes: sport.sheetProgrammes, conference: sport.conference(of: event)
+                ) { channel in
+                    choosing = nil
+                    playAndRemember(channel)
+                }
+                .task { await sport.loadSheet(for: event) }
+                .presentationDetents([.fraction(SheetID.sportChannels.portion), .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(MetricsBoard.phone.sheetRadius)
+                .presentationBackground(ColorRole.surfaceHigh.color)
+            }
+            .alert(
+                Text(appKey: "sport.noChannel"),
+                isPresented: Binding(
+                    get: { sport.silentTap != nil }, set: { if !$0 { sport.clearSilentTap() } })
+            ) {
+                Button(role: .cancel) {
+                    sport.clearSilentTap()
+                } label: {
+                    Text(appKey: "common.ok")
+                }
+            } message: {
+                Text(appKey: "sport.noChannel.why")
+            }
+        }
+    }
+
+    /// **The guide refreshes itself when it is older than six hours** (AP96, S3) — once on
+    /// opening the schedule, with a line that says so. Never while nothing has ever been
+    /// fetched (that is a setup; the empty state has its button), never while a picture runs
+    /// (``isPlaying``, Gegenprüfung MUSS-1) — and a picture that starts stops it.
+    private func refreshScheduleIfOld() async {
+        await model.refreshByItself(isPlaying: isPlaying()) { [weak sport] in
+            await sport?.load(um: Date())
         }
     }
 
@@ -535,15 +603,29 @@ public struct LiveView: View {
     /// a channel expressly does not belong there. The handle that this list
     /// answers is a different one — "my channel", and that arises on selection.
     private func playAndRemember(_ channel: Channel) {
+        // A channel starts — the self-started guide refresh stops (Gegenprüfung MUSS-1).
+        model.stopRefresh()
         model.note(channel)
         playChannel(channel)
     }
 
     /// Play a game — **via a visible channel and with an entry in "Recently
     /// watched"**, as on the TV (Live check, finding 6).
+    ///
+    /// **Since AP96 the model decides** (S4, S5): one station plays its best feed
+    /// (``LiveModel/channels(forSport:)``), several open the sheet, none says why.
     private func playSport(_ event: SportEvent) {
-        guard let channel = model.channels(forSport: event) else { return }
-        playAndRemember(channel)
+        guard let sport else { return }
+        switch sport.tap(event) {
+        case .silent:
+            // The alert of the schedule says why — the model has marked the row.
+            break
+        case .play:
+            guard let channel = model.channels(forSport: event) else { return }
+            playAndRemember(channel)
+        case .choose:
+            choosing = event
+        }
     }
 
     private var segment: some View {

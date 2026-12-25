@@ -6,7 +6,9 @@ and where its failure looks like correct behaviour.
 
 from __future__ import annotations
 
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -92,6 +94,55 @@ def test_pin_sperrt_nach_fuenf_versuchen(people):
     with pytest.raises(f.Error) as err:
         people.sign_in("max", "1234")  # right PIN, locked all the same
     assert err.value.code == f.AUTH_LOCKED_OUT
+
+
+def test_gleichzeitige_versuche_umgehen_die_sperre_nicht(people, monkeypatch):
+    """The finding of 25.12.2026: counting after argon2 let every request pass
+    that arrived before the first one was done."""
+    from argon2.exceptions import VerifyMismatchError
+
+    from cinelounge.household import people as modul
+
+    people.create("Max", "admin", "1234")
+    alle_da = threading.Barrier(modul.ATTEMPTS)
+    geprueft = []
+
+    class Langsam:
+        def verify(self, *_):
+            geprueft.append(1)
+            alle_da.wait(timeout=10)
+            raise VerifyMismatchError
+
+    monkeypatch.setattr(modul, "_HASHER", Langsam())
+
+    def versuch(_):
+        with pytest.raises(f.Error) as err:
+            people.sign_in("max", "9999")
+        return err.value.code
+
+    with ThreadPoolExecutor(max_workers=40) as pool:
+        codes = list(pool.map(versuch, range(40)))
+
+    assert len(geprueft) == modul.ATTEMPTS
+    assert codes.count(f.AUTH_LOCKED_OUT) == 40 - modul.ATTEMPTS
+
+
+def test_eine_richtige_pin_gibt_die_versuche_zurueck(people):
+    people.create("Max", "admin", "1234")
+    for _ in range(3):
+        for _ in range(4):
+            with pytest.raises(f.Error):
+                people.sign_in("max", "9999")
+        assert people.sign_in("max", "1234").id == "max"
+
+
+def test_erfundene_namen_fuellen_den_speicher_nicht(people):
+    from cinelounge.household.people import FEHL_HOECHSTENS
+
+    for n in range(FEHL_HOECHSTENS * 3):
+        with pytest.raises(f.Error):
+            people.sign_in(f"niemand{n}", "9999")
+    assert len(people._fehl) <= FEHL_HOECHSTENS
 
 
 def test_pin_steht_nicht_im_klartext(people, store):
@@ -391,7 +442,10 @@ def test_ein_neuer_haushalt_beginnt_bei_der_basis_wie_nach_allen_schritten(tmp_p
 
     schritte = tmp_path / "schritte.sqlite"
     v = sqlite3.connect(schritte)
-    for nummer, sql in enumerate(store_modul.MIGRATIONS[: store_modul.BASE_VERSION], start=1):
+    # **All steps, not only those up to the base** (AP95, 06.12.2026): a new
+    # file starts at the base and then walks the rest like any other — step
+    # 13 was the first one past it.
+    for nummer, sql in enumerate(store_modul.MIGRATIONS, start=1):
         v.execute("PRAGMA foreign_keys = OFF")
         v.executescript(sql)
         v.execute(f"PRAGMA user_version = {nummer}")
@@ -399,7 +453,8 @@ def test_ein_neuer_haushalt_beginnt_bei_der_basis_wie_nach_allen_schritten(tmp_p
     v.close()
 
     neu = _schema(tmp_path / "neu.sqlite")
-    assert neu["level"] == store_modul.BASE_VERSION == 12
+    assert store_modul.BASE_VERSION == 12
+    assert neu["level"] == len(store_modul.MIGRATIONS)
     assert neu == _schema(schritte)
     assert neu["roles"] == [
         (

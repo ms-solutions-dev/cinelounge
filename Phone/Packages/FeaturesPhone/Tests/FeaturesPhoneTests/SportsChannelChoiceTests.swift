@@ -2,6 +2,7 @@ import Core
 import Foundation
 import PlaylistKit
 import SourceProbe
+import Sport
 import Testing
 
 @testable import FeaturesPhone
@@ -58,6 +59,25 @@ struct SportsChannelChoiceTests {
         let model = await Self.model()
         #expect(model.channels(forSport: Self.game(["only-away", "ahorn-epg"]))?.id == "ahorn")
         #expect(model.channels(forSport: Self.game(["pass"]))?.id == "pass")
+    }
+
+    /// **The best feed of a station plays** (AP96, S5) — until then the first channel in the
+    /// provider's order, which could be the SD feed beside an HD one.
+    @Test("Two feeds of one station: the better one plays (S5)")
+    func bestFeedPlays() async {
+        func feed(_ id: String, _ name: String) -> Channel {
+            Channel(
+                id: id, name: name, streamURL: URL(string: "http://x/\(id)")!, playlistID: "l",
+                group: "DE", epgID: "linde.de")
+        }
+        let model = LiveModel(
+            source: ProbeSource(channels: [
+                feed("linde-sd", "Linde Sport SD"), feed("linde-fhd", "Linde Sport FHD"),
+            ]), loadPreferences: { LivePreferences() })
+        await model.load()
+
+        #expect(model.sportStations(for: Self.game(["linde.de"])).count == 1)
+        #expect(model.channels(forSport: Self.game(["linde.de"]))?.id == "linde-fhd")
     }
 
     @Test("The tap plays via the filtered choice and remembers the channel")

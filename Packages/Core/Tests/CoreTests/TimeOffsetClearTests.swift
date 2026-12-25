@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The ring goes along with the halt of the session** (player check, V2, 2026-09-27).
 ///

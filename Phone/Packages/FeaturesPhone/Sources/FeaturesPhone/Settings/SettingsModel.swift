@@ -160,7 +160,7 @@ public final class SettingsModel {
 
     private let state: SetupState
     private let accounts: AccountsModel
-    private let keychain: SecureStore
+    private let keychain: any KeyValueStore
 
     /// The rule as it applies **now** — device state, account type and PIN combined.
     private let parentalControls: ProtectionRule
@@ -168,7 +168,7 @@ public final class SettingsModel {
     public init(
         state: SetupState = SetupState(),
         accounts: AccountsModel? = nil,
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         parentalControls: ProtectionRule? = nil
     ) {
         self.state = state
@@ -326,7 +326,7 @@ public final class SettingsModel {
     /// **Without them nothing is broken, but something is different** — the ratings are less
     /// precise and the people circles show placeholders. That is exactly what belongs in the
     /// value column: not "error", but "something that can be filled in is missing here".
-    nonisolated static func ratingsValue(_ load: SecureStore) -> Value {
+    nonisolated static func ratingsValue(_ load: any KeyValueStore) -> Value {
         let omdb = load.omdbAPIKey() != nil
         let tmdb = load.tmdbAPIKey() != nil
         switch (omdb, tmdb) {

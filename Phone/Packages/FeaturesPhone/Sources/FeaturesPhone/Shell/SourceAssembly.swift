@@ -815,7 +815,7 @@ public enum SourceAssembly {
     /// the information.
     /// **Built once and held** — like every other source here.
     ///
-    /// Until 2026-09-07 it was created in every pass of `TabPlaceholder.body`, that is several
+    /// Until 2026-09-07 it was created in every pass of `ScreenHost.body`, that is several
     /// times per render, each time with a fresh cache and a fresh `URLSession`. A fetched rating
     /// thereby did not even survive scrolling on Home. ``forget()`` clears it when the setup
     /// changes.

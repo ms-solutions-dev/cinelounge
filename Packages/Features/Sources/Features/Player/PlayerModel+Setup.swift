@@ -3,6 +3,7 @@ import DesignSystem
 import Flows
 import Foundation
 import JellyfinKit
+import MediaContainers
 import Observation
 import Playback
 import PortalKit
@@ -439,21 +440,24 @@ extension PlayerModel {
         reportTrack()
 
         settleSupplyVerdict()
-        // **The picture of the place where playback continues** — for "Continue Watching", before
-        // the engine goes (2026-10-01). Only for titles with progress and only once something has
-        // really been watched: the first seconds mostly show the intro or black.
-        if target.kind == .recording, last > 30, let identifier = target.itemID,
-            let image = engine.stillFrame()
-        {
-            StillFrameStore.create(image, forItem: identifier)
-            // The shelf on the home screen shows the same picture — tvOS otherwise only asks again when
-            // the app goes to the background.
-            HomeShelf.reportChange()
-        }
+        keepStillFrame(at: last)
         engine.stop()
         releaseIdleGuard()
         CrashGuard.note(activity: nil)
         NowPlayingBridge.shared.end()
+    }
+
+    /// **The picture of the place where playback continues** — for "Continue Watching", before
+    /// the engine goes (2026-10-01). Only for titles with progress and only once something has
+    /// really been watched: the first seconds mostly show the intro or black.
+    func keepStillFrame(at last: TimeInterval) {
+        guard target.kind == .recording, last > 30, let identifier = target.itemID,
+            let image = engine.stillFrame()
+        else { return }
+        StillFrameStore.create(image, forItem: identifier)
+        // The shelf on the home screen shows the same picture — tvOS otherwise only asks again when
+        // the app goes to the background.
+        HomeShelf.reportChange()
     }
 
     /// Delivers the verdict on the supply of the departing live target.

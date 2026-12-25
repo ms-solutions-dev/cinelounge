@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// Audio preference and subtitles **per person** — product decision 4 of 2026-09-24.
 ///

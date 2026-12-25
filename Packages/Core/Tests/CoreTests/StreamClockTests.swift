@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// A channel's clock — and the two bugs that only show up after hours.
 ///

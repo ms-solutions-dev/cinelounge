@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Which TV errors reveal their status — the half of
 /// ``ErrorSummary`` that knows the remuxer.

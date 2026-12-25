@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// When a sync state record says something new — AP1, the line noise.
 ///

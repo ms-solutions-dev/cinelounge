@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The walk through the clusters (F-008, 2026-09-04): a directory for files
 /// without cues — truncated downloads, muxers without a seek table.

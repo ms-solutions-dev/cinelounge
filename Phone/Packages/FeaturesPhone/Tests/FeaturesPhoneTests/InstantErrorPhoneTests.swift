@@ -3,6 +3,7 @@ import Core
 import Foundation
 import JellyfinKit
 import PlaylistKit
+import Sport
 import Testing
 
 @testable import FeaturesPhone
@@ -44,7 +45,7 @@ struct InstantErrorPhoneTests {
         let name = "test.\(UUID().uuidString)"
         let model = SourceFormModel(
             state: SetupState(
-                keychain: SecureStore(service: name),
+                keychain: InMemoryStore(),
                 listen: PlaylistStore(
                     store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
                 store: UserDefaults(suiteName: name) ?? .standard,

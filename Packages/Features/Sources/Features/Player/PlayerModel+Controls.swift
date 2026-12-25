@@ -8,6 +8,10 @@ import Playback
 import PortalKit
 import SwiftUI
 
+#if canImport(UIKit)
+    import UIKit
+#endif
+
 extension PlayerModel {
 
     // MARK: - Controls
@@ -52,7 +56,38 @@ extension PlayerModel {
     /// what is remembered is whether it was playing.
     public func noteBackground() {
         wasPlayingBeforeBackground = isPlaying
+        // **The position goes out now** (AP97, N2): if tvOS ends the app in the background,
+        // ``finish()`` never runs, and neither the last seconds nor the picture for "Continue
+        // Watching" would exist. The session stays open; coming back reports "resumed".
+        let last = position
+        if let report = core.pause(at: last) {
+            Self.outlivingTheBackground { [self] in await send(report) }
+        }
+        keepStillFrame(at: last)
         Diagnostics.verbose("Background: player \(isPlaying ? "was playing" : "was paused")")
+    }
+
+    /// Runs a short task to its end although the app goes to the background.
+    private static func outlivingTheBackground(_ work: @escaping @MainActor () async -> Void) {
+        #if canImport(UIKit)
+            // **With an expiry**: a server that does not answer must not hold the task beyond the
+            // time tvOS grants, or tvOS ends the app because of it.
+            var identifier = UIBackgroundTaskIdentifier.invalid
+            let end = { @MainActor in
+                guard identifier != .invalid else { return }
+                UIApplication.shared.endBackgroundTask(identifier)
+                identifier = .invalid
+            }
+            identifier = UIApplication.shared.beginBackgroundTask {
+                MainActor.assumeIsolated { end() }
+            }
+            Task {
+                await work()
+                end()
+            }
+        #else
+            Task { await work() }
+        #endif
     }
 
     /// Back in the foreground: what was playing keeps playing — a channel at the live edge, not

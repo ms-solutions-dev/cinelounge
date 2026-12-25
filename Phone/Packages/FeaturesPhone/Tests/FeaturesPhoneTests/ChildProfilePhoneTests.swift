@@ -156,7 +156,7 @@ struct ChildProfilePhoneTests {
         ledger.switchTo(zu: parents.identifier)
         ledger.write(in: store)
 
-        let session = SecureStore(service: "probe.\(UUID().uuidString)")
+        let session = InMemoryStore()
         let account = Account.Identifier(server: server.absoluteString, user: "u-child").stored
         ProfilePointer.als("k-parent") {
             let switched = ProfileSwitch.episode(
@@ -240,7 +240,7 @@ struct ChildProfilePhoneTests {
     /// the rule on every draw — one copied at construction stayed in the `@State`.
     @Test("Player and downloads receive the parental-controls rule")
     func shellPassesRule() throws {
-        let text = try Self.code("TabPlaceholder.swift")
+        let text = try SourceText.strippingCommentLines(SourceText.screenHosts())
         let player = Self.callCount("SourceAssembly.playerSource(", in: text)
         let downloads = Self.callCount("DownloadsModel(", in: text)
         #expect(!player.isEmpty && !downloads.isEmpty)
@@ -289,7 +289,7 @@ struct ChildProfilePhoneTests {
                 ProfileSwitch.episode(
                     account: Account.Identifier(server: "https://x.example", user: "u").stored,
                     ledgerStore: store,
-                    keychain: SecureStore(service: "probe.\(UUID().uuidString)"),
+                    keychain: InMemoryStore(),
                     pinStore: InMemoryStore(), deviceStore: InMemoryStore(), pin: nil)
                     == .unknown)
             #expect(ProfilePointer.active == "k-other")

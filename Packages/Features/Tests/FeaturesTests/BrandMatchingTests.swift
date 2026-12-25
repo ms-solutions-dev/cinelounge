@@ -18,7 +18,9 @@ struct BrandMatchingTests {
         }
         #expect(
             try text("PortalSettings.swift").contains("TokenReconciliation.onDevice()?.reconcile(me:"))
-        #expect(try text("MainView.swift").contains("TokenReconciliation.onDevice()?.reconcile()"))
+        #expect(
+            try SourceText.readType("MainView", in: .features).contains(
+                "TokenReconciliation.onDevice()?.reconcile()"))
         // **Sharing revokes through the shared flow** (AP58 R2): the revocation lives in
         // `SharingFlow` (default `TokenReconciliation.onDevice()`), the sheet does not pass in its
         // own.

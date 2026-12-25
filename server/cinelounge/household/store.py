@@ -487,6 +487,15 @@ MIGRATIONS: list[str] = [
     UPDATE role SET child_lock = 1
         WHERE id = 'child' AND ',' || rights || ',' NOT LIKE '%,view_adult,%';
     """,
+    # ── 13: the next episode in "Continue Watching" (AP95, 06.12.2026) ───────
+    # A finished episode left the row even when the series went on. The app
+    # now reports the episode after it with `next_up`; `/resume` carries such
+    # rows for 30 days. A plain column and no table of its own: the mark lives
+    # exactly as long as the row has not been started, and the row already
+    # knows that.
+    """
+    ALTER TABLE progress ADD COLUMN next_up INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 

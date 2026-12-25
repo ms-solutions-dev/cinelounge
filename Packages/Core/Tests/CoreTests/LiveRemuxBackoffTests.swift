@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The backoff on reconnecting — getting quieter, not louder.
 ///

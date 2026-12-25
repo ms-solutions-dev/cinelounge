@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The new burst starts before the end of the previous one** — and what comes twice
 /// must not play a second time (2026-10-02, Telve on the TV: 20 s of broadcast,

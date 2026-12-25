@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The playback probe for files: runs an MKV through the file remuxer and
 /// lets AVPlayer play along from a given position — stalls, jumps, the

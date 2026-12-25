@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Sport
 
 /// The tally of the fixture fetch: what each competition answered.
 ///

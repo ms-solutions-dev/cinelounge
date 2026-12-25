@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **What the seek directory knows about itself** — AP31, 2026-09-23.
 ///

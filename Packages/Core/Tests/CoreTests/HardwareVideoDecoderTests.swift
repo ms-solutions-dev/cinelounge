@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The own decoder — the same hardware, own rules.
 @Suite("The own decoder")

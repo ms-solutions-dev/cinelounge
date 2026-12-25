@@ -1,6 +1,8 @@
 import Core
+import Flows
 import Foundation
 import PlaylistKit
+import SourceProbe
 import Testing
 
 @testable import Features
@@ -75,14 +77,29 @@ struct SportStateTests {
         #expect(SportModel.state(downloads: state, sportsEvents: 94, inWindow: 54) == .ready)
     }
 
-    /// The status line in the header. It is the reason why an old downloads store is
-    /// noticed on the TV at all.
+    /// The age in the diagnostic line — English like every trace line. What the viewer reads
+    /// comes from the catalog since AP96 (M7: until then a fixed German sentence stood in the
+    /// header of the Turkish and English interface).
     @Test("The age of the programme guide is named, even if there is none")
     func alter() {
-        #expect(SportModel.alter(nil) == "nie geholt")
-        #expect(SportModel.alter(Date().addingTimeInterval(-600)).contains("weniger"))
-        #expect(SportModel.alter(Date().addingTimeInterval(-3 * 3600)) == "vor 3 h")
-        #expect(SportModel.alter(Date().addingTimeInterval(-72 * 3600)) == "vor 3 Tagen")
+        #expect(SportModel.ageForTrace(nil) == "never fetched")
+        #expect(SportModel.ageForTrace(Date().addingTimeInterval(-600)) == "less than an hour ago")
+        #expect(SportModel.ageForTrace(Date().addingTimeInterval(-3 * 3600)) == "3 h ago")
+        #expect(SportModel.ageForTrace(Date().addingTimeInterval(-72 * 3600)) == "3 days ago")
+    }
+
+    /// **The header no longer carries a German sentence** (M7): the words come from the shared
+    /// catalog, per language.
+    @Test("The age in the header is translated (M7)")
+    func ageIsTranslated() {
+        let hours = SportsSchedule.ageWords(.hours(3))
+        #expect(!hours.contains("sport.age"))
+        #expect(hours.contains("3"))
+        let perLanguage = ["de", "en", "tr"].map {
+            AppLanguageSetting.word("sport.age.hours \(3)", language: $0)
+        }
+        #expect(Set(perLanguage).count == 3)
+        #expect(perLanguage.allSatisfy { !$0.contains("sport.age") })
     }
 
     @Test("The span of an empty store claims no times")
@@ -92,5 +109,24 @@ struct SportStateTests {
 
         #expect(SportModel.stockSpan(emptyState) == "leer")
         #expect(SportModel.stockSpan(downloads()).contains("–"))
+    }
+}
+
+/// **The self-refresh of the schedule stops when a channel starts** (AP96, Gegenprüfung
+/// MUSS-1). The model holds the fetch as a task of its own; `MainView` cancels it as soon as
+/// `playing` is set — the cancellation runs on into `LiveLibrary.syncGuide()`. The phone test
+/// `GuideAutoRefreshTests` proves the same chain against a source that notes its
+/// cancellation.
+@MainActor
+@Suite("The self-refresh stops for a channel")
+struct SportSelfRefreshWiringTests {
+
+    @Test("MainView stops the self-refresh on playing, the view does not hold the fetch")
+    func wired() throws {
+        let shell = SourceText.strippingCommentLines(try SourceText.readType("MainView", in: .features))
+        #expect(shell.contains("if current != nil { sportKeeper.stopFetch() }"))
+        let view = SourceText.strippingCommentLines(try SourceText.read("SportView.swift", in: .features))
+        #expect(view.contains("model.refreshIfOld(isPlaying: isPlaying())"))
+        #expect(!view.contains("await model.refreshIfOld("))
     }
 }

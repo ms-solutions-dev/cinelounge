@@ -52,7 +52,7 @@ struct MoveSessionTests {
         after target: Profile, additionally: [ServerCredentials] = []
     ) async throws -> (episode: ProfileModel.SessionSequence, session: ServerCredentials?) {
         try await ProfilePointer.als(nil) {
-            let sharedStore = SecureStore(service: "probe.\(UUID().uuidString)")
+            let sharedStore = InMemoryStore()
             defer { try? sharedStore.clearCredentials() }
             let papa = Self.profile("Papa", server: Self.houseA)
             for credential in [Self.session(Self.houseA, "Papa")] + additionally {
@@ -114,7 +114,7 @@ struct MoveSessionTests {
     @Test("If the session stays but the portal head moves, the bridge is rebuilt")
     func portalHeadMoves() async throws {
         try await ProfilePointer.als(nil) {
-            let sharedStore = SecureStore(service: "probe.\(UUID().uuidString)")
+            let sharedStore = InMemoryStore()
             defer { try? sharedStore.clearCredentials() }
             var papa = Self.profile("Papa", server: Self.houseA)
             papa.create(.portals(person: "papa"))
@@ -161,7 +161,7 @@ struct MoveSessionTests {
     /// checked is therefore that the call appears in the source before the session switch.
     @Test("MainView updates the portals on every switch path")
     func wrapperAsksTheGuard() throws {
-        let rows = try SourceText.read("MainView.swift", in: .features)
+        let rows = try SourceText.readType("MainView", in: .features)
             .split(separator: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
         let watcher = rows.indices.filter { rows[$0].contains("followPortalHeader()") }

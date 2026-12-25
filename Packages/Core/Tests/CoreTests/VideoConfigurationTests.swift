@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The description of the picture stream as a file stores it — `hvcC`, `avcC`.
 @Suite("Descriptions from the file header")

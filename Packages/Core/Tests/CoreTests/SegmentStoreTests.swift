@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The ring buffer from which AVFoundation is served.
 @Suite("Segment store")

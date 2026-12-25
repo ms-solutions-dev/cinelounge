@@ -5,6 +5,7 @@ import Foundation
 import Observation
 import ParentalControls
 import PlaylistKit
+import Sport
 
 /// Channels, groups and what is currently playing.
 ///
@@ -166,14 +167,30 @@ public final class LiveModel {
     /// is found, there is no playback. What is searched for is the EPG ID **and** the
     /// channel identifier — the League Pass stage of the reconciliation carries the latter
     /// (`LiveLibrary.channels(withEPGIDs:)`).
+    ///
+    /// **The best feed of the first station** since AP96 (S5): until then the first match in
+    /// the provider's order played, and that could be the SD feed beside an HD one.
     public func channels(forSport event: SportEvent) -> Channel? {
-        for identifier in event.epgIDs where !identifier.isEmpty {
-            if let channel = visible.first(where: { $0.epgID == identifier || $0.id == identifier }) {
-                return channel
-            }
-        }
-        return nil
+        sportStations(for: event).first?.best
     }
+
+    /// The **stations** of a broadcast in the schedule — the visible channels bundled by
+    /// ``Core/ChannelVariants``, in the order of the row's identifiers (AP96, S5).
+    ///
+    /// Read from the board ``outline()`` builds, not by a search over the catalog: the
+    /// schedule asks for every row on every redraw.
+    public func sportStations(for event: SportEvent) -> [ChannelVariants.VariantGroup] {
+        var seen = Set<String>()
+        let found = event.epgIDs.filter { !$0.isEmpty }
+            .flatMap { channelsPerKey[$0] ?? [] }
+            .filter { seen.insert($0.id).inserted }
+        return ChannelVariants.bundles(found)
+    }
+
+    /// The visible channels per programme identifier **and** per channel identifier — the
+    /// League Pass stage of the reconciliation carries the latter
+    /// (`LiveLibrary.channels(withEPGIDs:)`).
+    private var channelsPerKey: [String: [Channel]] = [:]
 
     /// The list as it stands on screen — **in sections.**
     ///
@@ -278,9 +295,12 @@ public final class LiveModel {
         visible = LiveCatalog.isVisible(catalog, preferences: preferences)
         let isVisible = visible
         namesPerEPG = [:]
+        channelsPerKey = [:]
         for channels in isVisible {
-            guard let epg = channels.epgID, !epg.isEmpty, namesPerEPG[epg] == nil else { continue }
-            namesPerEPG[epg] = channels.channelName
+            channelsPerKey[channels.id, default: []].append(channels)
+            guard let epg = channels.epgID, !epg.isEmpty else { continue }
+            if epg != channels.id { channelsPerKey[epg, default: []].append(channels) }
+            if namesPerEPG[epg] == nil { namesPerEPG[epg] = channels.channelName }
         }
         var tally: [String: Int] = [:]
         var order: [String] = []
@@ -425,6 +445,48 @@ public final class LiveModel {
         Task { await fetchProgram() }
     }
 
+    /// **Fetches the guide by itself when it is old** — on opening the schedule (AP96, S3).
+    ///
+    /// The rule is ``Flows/SportsSchedule/refreshesByItself(lastFetched:lastFailure:now:isPlaying:isFetching:)``:
+    /// older than six hours, not after a failed attempt in the last half hour, nothing playing.
+    /// **The fetch is held in ``GuideAutoRefresh``, not in the view's task** (Gegenprüfung
+    /// MUSS-1, SOLL-3): leaving the tab does not cancel it, and a channel that starts does —
+    /// wherever it starts (`ShellView` on the player, ``LiveView`` on the tap).
+    ///
+    /// - Parameters:
+    ///   - isPlaying: whether a picture runs right now.
+    ///   - then: what follows the fetch — the schedule reloads.
+    /// - Returns: whether a fetch was started.
+    @discardableResult
+    public func refreshByItself(
+        isPlaying: Bool, now: Date = Date(), then: @escaping @MainActor () async -> Void = {}
+    ) async -> Bool {
+        guard let source, !GuideAutoRefresh.isRunning else { return false }
+        let state = await source.downloadsState()
+        guard
+            SportsSchedule.refreshesByItself(
+                lastFetched: state.recent, lastFailure: state.failedAt, now: now,
+                isPlaying: isPlaying, isFetching: isRefreshing)
+        else { return false }
+        isAutoRefreshing = true
+        GuideAutoRefresh.start { [weak self] in
+            await self?.fresh()
+            self?.isAutoRefreshing = false
+            guard !Task.isCancelled else { return }
+            await then()
+        }
+        return true
+    }
+
+    /// Whether the running refresh was started by the schedule itself — then a line says so.
+    public private(set) var isAutoRefreshing = false
+
+    /// Stops the self-started refresh — a channel starts playing (Gegenprüfung MUSS-1).
+    public func stopRefresh() {
+        GuideAutoRefresh.stop()
+        isAutoRefreshing = false
+    }
+
     /// Fetch the program again — **on press and only on press**.
     public func fresh() async {
         guard let source, !isRefreshing else { return }
@@ -541,4 +603,36 @@ public enum ProgramState: Sendable, Equatable {
     /// Asked, or not to be asked at all: there is no program.
     case none
     case list([Programme])
+}
+
+/// **The one self-started guide refresh of the app** (AP96, Gegenprüfung MUSS-1).
+///
+/// Held here and not in a view's task: the refresh may outlive the Live tab (over a thin line
+/// it would otherwise start anew on every visit and never get through), and it must stop
+/// wherever a picture starts — the Live tab knows its own taps, `ShellView` knows the player.
+/// The cancellation reaches `LiveLibrary.syncGuide()`, which ends early without clearing.
+@MainActor
+public enum GuideAutoRefresh {
+
+    private static var running: Task<Void, Never>?
+    private static var number = 0
+
+    /// Whether a self-started refresh runs.
+    public static var isRunning: Bool { running != nil }
+
+    static func start(_ work: @escaping @MainActor () async -> Void) {
+        number += 1
+        let mine = number
+        running = Task { @MainActor in
+            await work()
+            if mine == number { running = nil }
+        }
+    }
+
+    /// Stops it — a picture starts.
+    public static func stop() {
+        running?.cancel()
+        running = nil
+        number += 1
+    }
 }

@@ -141,7 +141,11 @@ public struct EpisodeCard: View {
                 Text(verbatim: identifier)
                 Text(verbatim: "·")
             }
-            if let progress = item.progress, progress.isResumable {
+            if item.isNextUp == true {
+                // **A due episode says so** (AP95): it has no bar, and without the word it
+                // would look like any episode of a list rather than the next one to watch.
+                Text(app: "common.nextUp")
+            } else if let progress = item.progress, progress.isResumable {
                 // Remaining time, not total runtime — anyone who wants to keep watching
                 // cares about how much is left.
                 Text(app: "card.minutesLeft \(minutes(progress.remaining))")

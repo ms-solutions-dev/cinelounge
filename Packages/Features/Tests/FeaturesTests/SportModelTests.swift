@@ -1,6 +1,7 @@
 import Core
 import Foundation
 import PlaylistKit
+import Sport
 import Testing
 
 @testable import Features
@@ -259,8 +260,10 @@ struct SportModelTests {
         #expect(model.shown.count == 4)
     }
 
-    /// And the bookmark list likewise: bookmarked items stand on top, immediately.
-    @Test("The reminder list reorders the list immediately")
+    /// And the bookmark list likewise: bookmarked items move up immediately — **but only
+    /// inside their own part** (AP96, M2). Until AP96 a followed club in the evening jumped
+    /// over the match running right now.
+    @Test("The reminder list reorders only inside its part (M2)")
     func watchlistUpdatesTheList() async {
         let model = await Self.model(Self.broadcastDay())
         await model.load()
@@ -269,28 +272,68 @@ struct SportModelTests {
         #expect(model.shown.first?.title == "Lindmar Open")
 
         model.toggleTeam("Brookmere")
-        #expect(model.shown.first?.title.contains("Brookmere") == true)
+        #expect(model.shown.first?.title == "Lindmar Open")
+        #expect(model.division.upcoming.first?.title.contains("Brookmere") == true)
 
+        model.toggleTeam("Erzfeld")
+        #expect(model.division.running.first?.title.contains("Erzfeld") == true)
+        #expect(model.rail.cards.first?.title.contains("Erzfeld") == true)
+
+        model.toggleTeam("Erzfeld")
         model.toggleTeam("Brookmere")
         #expect(model.shown.first?.title == "Lindmar Open")
     }
 
-    /// **Bookmarking a single game, as on the phone** (B5, 2026-09-26): it moves to
-    /// the top, and the filter "Bookmarked" shows exactly that one — not the other games of the
-    /// club.
-    @Test("A bookmarked match is on top and alone under “Bookmarked”")
+    /// **Bookmarking a single game, as on the phone** (B5, 2026-09-26): the filter "Mine"
+    /// shows exactly that one — not the other games of the club.
+    @Test("A bookmarked match stands alone under “Mine”")
     func bookmarkGame() async throws {
         let model = await Self.model(Self.broadcastDay())
         await model.load()
         let brookmere = try #require(model.shown.first { $0.title.contains("Brookmere") })
 
         model.toggleMatch(brookmere)
-        #expect(model.shown.first?.id == brookmere.id)
-        model.filter = .marked
+        #expect(model.division.upcoming.first?.id == brookmere.id)
+        model.filter = .mine
         #expect(model.shown.map(\.id) == [brookmere.id])
 
         model.toggleMatch(brookmere)
         #expect(model.shown.isEmpty)
+    }
+
+    /// **Entering stands on "All", a reload inside the visit keeps the chip** (requirement
+    /// 2026-08-16; AP96 K6 after the Gegenprüfung, SOLL-13). A chip with nothing behind it any
+    /// more falls back.
+    @Test("Entering sets All, a reload keeps the chip, an empty one falls back (K6)")
+    func filterOnEnteringAndReload() async {
+        let model = await Self.model(Self.broadcastDay())
+        await model.load()
+
+        model.filter = .kind(.tennis)
+        await model.load()
+        #expect(model.filter == .kind(.tennis))
+        model.enter()
+        #expect(model.filter == .all)
+
+        model.filter = .mine
+        await model.load()
+        #expect(model.filter == .all)
+    }
+
+    /// **A press without a channel says why** (AP96, S4): until then it ended in an empty
+    /// `break`. The test library knows no channels — every row is such a row.
+    @Test("A press without a channel is silent and marks the row (S4)")
+    func pressWithoutChannel() async throws {
+        let model = await Self.model(Self.broadcastDay())
+        await model.load()
+        let row = try #require(model.shown.first)
+
+        #expect(model.stations(of: row).isEmpty)
+        #expect(model.press(row) == .silent)
+        #expect(model.silentPress == row.id)
+
+        model.clearSilentPress()
+        #expect(model.silentPress == nil)
     }
 
     /// The chip row asks the Keychain once per load since E5

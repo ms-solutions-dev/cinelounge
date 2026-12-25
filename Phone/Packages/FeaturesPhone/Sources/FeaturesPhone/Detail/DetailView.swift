@@ -35,7 +35,7 @@ public struct DetailView: View {
     /// ``PlaybackJob/seriesTitle``.
     ///
     /// **Empty means "no series above it".** On a film or episode page, page
-    /// and tile are the same; ``TabPlaceholder/series(forItem:)`` recognizes this by comparing the
+    /// and tile are the same; ``ScreenHost/series(forItem:)`` recognizes this by comparing the
     /// identifiers and then discards both.
     /// **The page keeps it too, not just the model.** Since 2026-09-09 the shelves below the page
     /// carry the same long press as those of the Home screen, and their
@@ -554,7 +554,7 @@ public struct DetailView: View {
     ///
     /// **The name of the page and not that of the tile currently playing.** For a series
     /// that is the series name; for a film and an episode page it is the same as
-    /// that of the tile, and there ``TabPlaceholder/series(forItem:)`` discards both.
+    /// that of the tile, and there ``ScreenHost/series(forItem:)`` discards both.
     private var pageTitle: String {
         model.content?.title.tile.title ?? ""
     }

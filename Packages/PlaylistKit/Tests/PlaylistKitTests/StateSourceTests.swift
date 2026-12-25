@@ -303,4 +303,28 @@ struct StateSourceTests {
 
         #expect(StillLedger.read(from: ledger).journal.count == 1)
     }
+
+    /// The sign-off goes out without anyone waiting for it (AP97, N10).
+    @Test("A late sign-off belongs to whoever started the film")
+    func lateSignOffStaysWithItsProfile() async throws {
+        let ledger = InMemoryStore()
+        let wrapper = StateSource(TestDouble(), ledger: ledger)
+
+        try await ProfilePointer.als("ada") { try await wrapper.beginSession(for: "film:42") }
+        try await ProfilePointer.als("ben") { try await wrapper.endSession(for: "film:42", at: 600) }
+
+        #expect(
+            StillLedger.read(from: ledger, forItem: "ada").state.titlePositions["film:42"]?.location
+                == 600)
+        #expect(StillLedger.read(from: ledger, forItem: "ben") == StillLedger())
+
+        // The next film of the same title belongs to whoever starts it then.
+        try await ProfilePointer.als("ben") {
+            try await wrapper.beginSession(for: "film:42")
+            try await wrapper.endSession(for: "film:42", at: 300)
+        }
+        #expect(
+            StillLedger.read(from: ledger, forItem: "ben").state.titlePositions["film:42"]?.location
+                == 300)
+    }
 }

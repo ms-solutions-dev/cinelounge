@@ -14,7 +14,7 @@ struct CheckSetupPhoneTests {
     /// out.
     @MainActor
     private static func model(
-        secure: SecureStore, listen: PlaylistStore, trust: CertificateTrustStore
+        secure: any KeyValueStore, listen: PlaylistStore, trust: CertificateTrustStore
     ) -> HandoffModel {
         let name = "test.\(UUID().uuidString)"
         let store = UserDefaults(suiteName: name) ?? .standard
@@ -35,7 +35,7 @@ struct CheckSetupPhoneTests {
     @Test("The bundle carries only the digest of the Jellyfin server")
     @MainActor
     func onlyJellyfin() throws {
-        let secure = SecureStore(service: "test.\(UUID().uuidString)")
+        let secure = InMemoryStore()
         defer { try? secure.clearCredentials() }
         try secure.saveCredentials(
             ServerCredentials(
@@ -53,7 +53,7 @@ struct CheckSetupPhoneTests {
     @Test("A list's guide source travels along")
     @MainActor
     func epgMigratesAlong() throws {
-        let secure = SecureStore(service: "test.\(UUID().uuidString)")
+        let secure = InMemoryStore()
         let listen = Self.listen()
         let epg = try #require(URL(string: "http://epg.example/guide.xml"))
         listen.add(
@@ -76,7 +76,7 @@ struct CheckSetupPhoneTests {
         let name = "test.\(UUID().uuidString)"
         let listen = Self.listen()
         let setup = SetupState(
-            keychain: SecureStore(service: name), listen: listen,
+            keychain: InMemoryStore(), listen: listen,
             store: UserDefaults(suiteName: name) ?? .standard, ledgerStore: InMemoryStore())
         let model = SourceFormModel(
             state: setup, deviceID: "test", accessInfo: { _, _ in nil })

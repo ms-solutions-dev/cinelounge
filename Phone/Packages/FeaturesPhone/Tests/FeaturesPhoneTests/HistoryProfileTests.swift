@@ -132,7 +132,7 @@ struct HistoryProfileTests {
     func wired() throws {
         let start = try SourceText.read("StartModel.swift", in: .featuresPhone)
         #expect(start.contains(".filter(rule.shows(history:))"))
-        let placeholder = try SourceText.read("TabPlaceholder.swift", in: .featuresPhone)
+        let placeholder = try SourceText.screenHosts()
         #expect(placeholder.contains("rule: model.parentalControls.rule)\n    }"))
     }
 }

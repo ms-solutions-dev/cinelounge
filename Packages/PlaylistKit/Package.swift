@@ -17,11 +17,15 @@ let package = Package(
     targets: [
         .target(
             name: "PlaylistKit",
-            dependencies: ["Core"]
+            dependencies: [
+                .product(name: "Sport", package: "Core"), "Core",
+            ]
         ),
         .testTarget(
             name: "PlaylistKitTests",
-            dependencies: ["PlaylistKit", "SourceProbe"],
+            dependencies: [
+                .product(name: "Sport", package: "Core"), "PlaylistKit", "SourceProbe",
+            ],
             resources: [.copy("Fixtures")]
         ),
     ]

@@ -114,7 +114,7 @@ struct HistoryTests {
         // **Exactly one, and it lies at the end of playback.** The TV program had
         // four, all BEFORE the player — and whoever switched in it got past none.
         #expect(locations.count == 1, "Write locations: \(locations)")
-        #expect(locations.first?.contains("Spieler") == true, "Write locations: \(locations)")
+        #expect(locations.first?.hasPrefix("Player/") == true, "Write locations: \(locations)")
     }
 
     // MARK: - The portals (07.09.)

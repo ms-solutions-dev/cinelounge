@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// The schedule match: dates from the source × EPG journal → verified
 /// events (`design/schedule-sync.md`, stage 1) — checked against

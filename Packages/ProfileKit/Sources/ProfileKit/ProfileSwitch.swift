@@ -115,7 +115,7 @@ public enum ProfileSwitch {
     public static func switchTo(
         zu identifier: Profile.Identifier,
         in ledger: inout ProfileBook,
-        keychain: SecureStore,
+        keychain: any KeyValueStore,
         deviceStore: any KeyValueStore,
         ledgerStore: any KeyValueStore,
         pin: String? = nil
@@ -151,7 +151,7 @@ public enum ProfileSwitch {
     private static func switchOver(
         zu identifier: Profile.Identifier,
         in ledger: inout ProfileBook,
-        keychain: SecureStore,
+        keychain: any KeyValueStore,
         pinStore: any KeyValueStore,
         deviceStore: any KeyValueStore,
         ledgerStore: any KeyValueStore,
@@ -245,7 +245,7 @@ public enum ProfileSwitch {
     public static func followUpMove(
         from previous: Profile.Identifier?,
         ledgerStore: any KeyValueStore,
-        keychain: SecureStore,
+        keychain: any KeyValueStore,
         deviceStore: any KeyValueStore
     ) -> Outcome? {
         let ledger = ProfileBook.read(from: ledgerStore)
@@ -292,7 +292,7 @@ public enum ProfileSwitch {
     /// UI knows; someone else's is one nobody notices.
     ///
     /// - Returns: whether no session is left now.
-    private static func clearSession(in keychain: SecureStore) -> Bool {
+    private static func clearSession(in keychain: any KeyValueStore) -> Bool {
         guard (try? keychain.loadCredentials()) != nil else { return true }
         do {
             try keychain.clearCredentials()
@@ -379,7 +379,7 @@ extension ProfileSwitch {
     public static func episode(
         account: String,
         ledgerStore: any KeyValueStore,
-        keychain: SecureStore,
+        keychain: any KeyValueStore,
         pinStore: any KeyValueStore,
         deviceStore: any KeyValueStore,
         pin: String?

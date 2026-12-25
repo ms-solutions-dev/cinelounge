@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Sport
 
 /// Where the channels come from — and where the guide does **not**.
 ///
@@ -148,10 +149,17 @@ public struct ChannelCatalog: Sendable, Equatable {
 public struct ProgrammeState: Sendable, Equatable {
     public let broadcasts: Int
     public let recent: Date?
+    /// When a sync last found nobody answering (Gegenprüfung SOLL-3).
+    public let failedAt: Date?
+    /// How many broadcasts fall into the current day — `nil` when the source cannot say. It
+    /// tells an old guide from a day without sport (Gegenprüfung SOLL-10).
+    public let inWindow: Int?
 
-    public init(broadcasts: Int, recent: Date?) {
+    public init(broadcasts: Int, recent: Date?, failedAt: Date? = nil, inWindow: Int? = nil) {
         self.broadcasts = broadcasts
         self.recent = recent
+        self.failedAt = failedAt
+        self.inWindow = inWindow
     }
 
     public static let empty = ProgrammeState(broadcasts: 0, recent: nil)

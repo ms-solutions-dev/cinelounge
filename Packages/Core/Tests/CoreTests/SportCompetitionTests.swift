@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// The one competition board — and the check that could not exist before.
 ///

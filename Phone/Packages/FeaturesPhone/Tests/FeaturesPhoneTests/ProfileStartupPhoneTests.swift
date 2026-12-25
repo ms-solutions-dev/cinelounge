@@ -17,7 +17,7 @@ struct ProfileStartupPhoneTests {
 
     struct Setup {
         let setup: SetupState
-        let sharedStore: SecureStore
+        let sharedStore: any KeyValueStore
         let store: UserDefaults
         let ledger: InMemoryStore
     }
@@ -25,7 +25,7 @@ struct ProfileStartupPhoneTests {
     /// A phone that wants the portals — so that the takeover creates a profile.
     private func setup() -> Setup {
         let name = "probe.\(UUID().uuidString)"
-        let sharedStore = SecureStore(service: name)
+        let sharedStore = InMemoryStore()
         let store = UserDefaults(suiteName: name) ?? .standard
         let ledger = InMemoryStore()
         store.set(true, forKey: SetupState.portalsKey)

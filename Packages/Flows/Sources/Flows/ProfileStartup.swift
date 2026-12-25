@@ -102,7 +102,7 @@ public enum ProfileStartup {
     /// - Returns: whether profiles were created on the first start.
     @discardableResult
     public static func fetch(
-        _ steps: Steps, device: DeviceState, keychain: SecureStore,
+        _ steps: Steps, device: DeviceState, keychain: any KeyValueStore,
         ledgerStore: any KeyValueStore, startStore: UserDefaults, legacyStore: UserDefaults?
     ) -> Bool {
         if steps.backfillOwn, DeviceSignIn.adoptsLegacySignIn(in: keychain) {

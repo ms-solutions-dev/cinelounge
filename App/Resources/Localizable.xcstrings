@@ -904,19 +904,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nichts davon geht verloren: Sender, Listen und Bilder kommen beim nächsten Öffnen wieder — es dauert dann einmal länger. Die Diagnose-Spuren bleiben stehen, weil sie sich nicht wiederherstellen lassen."
+            "value": "Nichts geht verloren: Sender, Listen und Bilder kommen beim nächsten Öffnen wieder, das dauert einmal länger. Die Diagnose bleibt erhalten."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing is lost: channels, lists and images return the next time you open them — it just takes longer once. Diagnostic traces are kept, because they cannot be restored."
+            "value": "Nothing is lost: channels, lists and images return the next time you open them, which takes longer once. Diagnostics are kept."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiçbir şey kaybolmaz: kanallar, listeler ve görseller bir sonraki açılışta geri gelir — yalnızca bir kez daha uzun sürer. Tanılama kayıtları geri getirilemediği için korunur."
+            "value": "Hiçbir şey kaybolmaz: kanallar, listeler ve görseller bir sonraki açılışta geri gelir, bu bir kez daha uzun sürer. Tanılama kayıtları korunur."
           }
         }
       }
@@ -1463,19 +1463,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es gibt keine Hintertür. Zurückgesetzt wird die Kindersicherung im Ganzen: die PIN, die Gerätesperre und die Kontoart. Danach ist nichts mehr gesperrt, und eine neue PIN wird neu festgelegt."
+            "value": "Dabei wird die ganze Kindersicherung zurückgesetzt: PIN, Gerätesperre und Kontoart. Danach ist nichts mehr gesperrt, bis du eine neue PIN festlegst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There is no back door. Parental controls are reset as a whole: the PIN, the device lock and the account type. Afterwards nothing is locked, and a new PIN is set from scratch."
+            "value": "This resets parental controls as a whole: PIN, device lock and account type. Afterwards nothing is locked until you set a new PIN."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arka kapı yoktur. Ebeveyn denetimi bütünüyle sıfırlanır: PIN, cihaz kilidi ve hesap türü. Sonrasında hiçbir şey kilitli olmaz; yeni PIN sıfırdan belirlenir."
+            "value": "Bu işlem ebeveyn denetimini bütünüyle sıfırlar: PIN, cihaz kilidi ve hesap türü. Yeni bir PIN belirleyene kadar hiçbir şey kilitli olmaz."
           }
         }
       }
@@ -1972,19 +1972,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausgelesen und angezeigt, nicht befolgt. Jellyfin filtert ohnehin — und zuverlässiger, denn es gibt gesperrte Titel gar nicht erst heraus. Es weiß dafür nichts von IPTV, dem CL-Server und diesem Gerät."
+            "value": "Nur zur Ansicht. Jellyfin filtert selbst und gibt gesperrte Titel gar nicht erst heraus. Für IPTV und den CL-Server gilt das nicht."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read and shown, not obeyed. Jellyfin filters anyway — and more reliably, because it never hands out blocked titles. It knows nothing about IPTV, the CL server or this device."
+            "value": "For information only. Jellyfin filters by itself and never hands out blocked titles. That does not cover IPTV or the CL server."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okunur ve gösterilir, uygulanmaz. Jellyfin zaten filtreler ve daha güvenilir yapar: engelli içerikleri hiç vermez. Buna karşılık IPTV’den, CL-Server’dan ve bu cihazdan haberi yoktur."
+            "value": "Yalnızca bilgi içindir. Jellyfin kendisi filtreler ve engelli içerikleri hiç vermez. Bu, IPTV ve CL-Server için geçerli değildir."
           }
         }
       }
@@ -2064,19 +2064,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein gesperrter Eintrag verschwindet, er wird nicht abgeblendet. Für Sender, Sport, Anbieterkatalog und den CL-Server gibt es keine Freigaben — es gibt dort nichts, woran eine Grenze liegen könnte."
+            "value": "Ein gesperrter Bereich verschwindet ganz. Sender, Sport, Anbieterkatalog und CL-Server kennen keine Altersfreigaben – hier hilft nur ausblenden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A locked entry disappears, it is not dimmed. Channels, sport, the provider catalogue and the CL server carry no ratings — there is nothing there for a limit to hold on to."
+            "value": "A locked area disappears completely. Channels, sport, the provider catalogue and the CL server carry no age ratings – hiding them is the only way."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitli bir öğe kaybolur, soluklaştırılmaz. Kanallarda, sporda, sağlayıcı kataloğunda ve CL-Server’da derece yoktur — orada bir sınırın tutunabileceği hiçbir şey yok."
+            "value": "Kilitli bir alan tamamen kaybolur. Kanallarda, sporda, sağlayıcı kataloğunda ve CL-Server’da yaş derecesi yoktur – yalnızca gizlemek işe yarar."
           }
         }
       }
@@ -4714,19 +4714,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Film liegt in einem Behälter, den der Systemplayer nicht liest — und das Umpacken ist fehlgeschlagen. Ein zweiter Versuch ändert daran nichts; die Ursache steht in der Diagnose."
+            "value": "Der Film hat ein Format, das sich hier nicht abspielen lässt. Ein zweiter Versuch ändert daran nichts; die Ursache steht in der Diagnose."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The film is in a container the system player cannot read, and remuxing failed. Trying again won't change that; the cause is in the diagnostics."
+            "value": "The film is in a format that cannot be played here. Trying again won't change that; the cause is in the diagnostics."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Film, sistem oynatıcısının okuyamadığı bir kapsayıcıda ve yeniden paketleme başarısız oldu. Yeniden denemek bunu değiştirmez; nedeni tanılamada."
+            "value": "Film burada oynatılamayan bir biçimde. Yeniden denemek bunu değiştirmez; nedeni tanılamada."
           }
         }
       }
@@ -6295,19 +6295,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welche Kategorien ein eigenes Regal bekommen. Ohne Wahl die ersten — und die sind beim Anbieter meist Serien. Die Reihenfolge stellst du unter „Zeilen auf der Startseite“ ein."
+            "value": "Diese Kategorien bekommen eine eigene Zeile, ohne Auswahl die ersten. Die Reihenfolge stellst du unter „Zeilen auf der Startseite“ ein."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which categories get their own shelf. Without a choice, the first ones — and with this provider those are usually series. The order is set under “Rows on the home screen”."
+            "value": "These categories get their own row; without a choice, the first ones. The order is set under “Rows on the home screen”."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hangi kategorilerin kendi rafı olacağı. Seçim yapılmazsa ilk sıradakiler — ve bu sağlayıcıda onlar genelde dizilerdir. Sıralamayı „Başlangıç ekranındaki satırlar“ altında ayarlarsın."
+            "value": "Bu kategoriler kendi satırını alır; seçim yapılmazsa ilk sıradakiler. Sıralamayı „Başlangıç ekranındaki satırlar“ altında ayarlarsın."
           }
         }
       }
@@ -7317,19 +7317,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ist der Bereich aus, öffnet „Live“ den zuletzt gesehenen Sender. Sender und Gruppen bleiben aus der Wiedergabe erreichbar — einmal nach links. Zum Suchen und Stöbern schaltest du ihn ein."
+            "value": "Ausgeschaltet öffnet „Live“ direkt den zuletzt gesehenen Sender; Sender und Gruppen erreichst du dort mit einem Druck nach links."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With the overview off, Live opens the channel you last watched. Channels and groups stay reachable from playback — press left. Switch it on to search and browse."
+            "value": "When off, Live opens the channel you last watched; press left there to reach channels and groups."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alan kapalıyken „Canlı“ en son izlediğin kanalı açar. Kanallar ve gruplar oynatma sırasında sola basarak açılır. Aramak ve gezinmek için aç."
+            "value": "Kapalıyken „Canlı“ doğrudan en son izlediğin kanalı açar; kanallara ve gruplara orada sola basarak ulaşırsın."
           }
         }
       }
@@ -7833,19 +7833,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASS-Untertitel (häufig bei Anime) bringen ihr eigenes Schriftbild mit — Positionen, Farben, Karaoke. Darstellen kann das nur der zweite Motor. Wer stattdessen schlichten Text im Schriftbild des Systems vorzieht, bekommt dafür Bild-in-Bild und die Bildwiederholrate des Fernsehers zurück."
+            "value": "Untertitel mit eigener Gestaltung, oft bei Anime, erscheinen als schlichter Text. Dafür gehen Bild-in-Bild und die passende Bildwiederholrate."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASS subtitles (common in anime) carry their own styling — positions, colours, karaoke. Only the second engine can draw that. Choosing plain text in the system's styling instead gives you picture-in-picture and display refresh-rate matching back."
+            "value": "Subtitles with their own styling, common in anime, appear as plain text. In return, picture-in-picture and refresh-rate matching work."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASS altyazıları (animelerde yaygın) kendi biçimini taşır — konum, renk, karaoke. Bunu yalnızca ikinci motor çizebilir. Bunun yerine sistemin biçiminde düz metni seçerseniz, resim içinde resim ve ekran yenileme hızı eşlemesi geri gelir."
+            "value": "Kendi biçimi olan altyazılar (animelerde yaygın) düz metin olarak görünür. Karşılığında resim içinde resim ve yenileme hızı eşlemesi çalışır."
           }
         }
       }
@@ -9286,19 +9286,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erzwungene Untertitel übersetzen nur, was auch im Originalton niemand versteht — fremde Sprachen, Schilder, die Zeichensprache der Affen. Die Vollspur schreibt dagegen jedes Wort mit."
+            "value": "Erzwungene Untertitel übersetzen nur einzelne Stellen, etwa Schilder oder eine fremde Sprache im Film. Vollständige schreiben jedes Wort mit."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forced subtitles only translate what nobody understands in the original audio either — foreign languages, signs, the apes' sign language. A full track writes out every word instead."
+            "value": "Forced subtitles only translate certain passages, such as signs or a foreign language in the film. Full subtitles write out every word."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zorunlu altyazılar yalnızca orijinal seste de kimsenin anlamadığı yerleri çevirir — yabancı diller, tabelalar, maymunların işaret dili. Tam altyazı ise her sözcüğü yazar."
+            "value": "Zorunlu altyazılar yalnızca belirli yerleri çevirir, örneğin tabelaları ya da filmdeki yabancı bir dili. Tam altyazı her sözcüğü yazar."
           }
         }
       }
@@ -9660,28 +9660,6 @@
         }
       }
     },
-    "shell.comingSoon": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kommt im nächsten Schritt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coming in the next step"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonraki adımda geliyor"
-          }
-        }
-      }
-    },
     "sidebar.accounts": {
       "extractionState": "manual",
       "localizations": {
@@ -9794,140 +9772,6 @@
         }
       }
     },
-    "sport.channelCount %lld": {
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Sender zeigt dieses Ereignis"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Sender zeigen dieses Ereignis"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld channel shows this event"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld channels show this event"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld kanal bu etkinliği gösteriyor"
-          }
-        }
-      }
-    },
-    "sport.emptyWindow": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In den nächsten 24 Stunden ist keine Live-Übertragung gefunden."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No live broadcast found in the next 24 hours."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önümüzdeki 24 saatte canlı yayın bulunamadı."
-          }
-        }
-      }
-    },
-    "sport.inHours": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in %d Std %d Min"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in %dh %dm"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d sa %d dk sonra"
-          }
-        }
-      }
-    },
-    "sport.inMinutes": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in %d Min"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in %d min"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d dk sonra"
-          }
-        }
-      }
-    },
-    "sport.moreChannels %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+%lld weitere"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+%lld more"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+%lld daha"
-          }
-        }
-      }
-    },
     "sport.noGuide": {
       "localizations": {
         "de": {
@@ -9946,50 +9790,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Program rehberi henüz alınmadı — bir kez eşitleyin (kenar çubuğu), program dolacaktır."
-          }
-        }
-      }
-    },
-    "sport.noSport": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Zeitschrift hält Sendungen für dieses Fenster, aber keinen Live-Sport darunter."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The guide holds programmes for this window, but no live sport among them."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rehberde bu aralık için program var, ancak aralarında canlı spor yok."
-          }
-        }
-      }
-    },
-    "sport.noWindow": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Für die nächsten 24 Stunden hält die Zeitschrift keine Sendungen. Anbieter reichen meist etwa einen Tag voraus."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The guide holds no programmes for the next 24 hours. Providers usually reach about a day ahead."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yayın rehberinde önümüzdeki 24 saat için program yok. Sağlayıcılar genelde yaklaşık bir gün ilerisini verir."
           }
         }
       }
@@ -10013,29 +9813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rehberi getir"
-          }
-        }
-      }
-    },
-    "sport.stand": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeitschrift: %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guide: %@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rehber: %@"
           }
         }
       }
@@ -10080,28 +9857,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önümüzdeki 24 saat"
-          }
-        }
-      }
-    },
-    "sport.yesterday": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "gestern"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "yesterday"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dün"
           }
         }
       }
@@ -10613,6 +10368,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhone kamerasıyla tarayacağın bir kod gösterir. Ardından iPhone bu televizyonu kumanda eder."
+          }
+        }
+      }
+    },
+    "sport.info.channels": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sender"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channels"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanallar"
+          }
+        }
+      }
+    },
+    "sport.info.remember": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merken & folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remember & follow"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşaretle ve takip et"
+          }
+        }
+      }
+    },
+    "sport.info.longPress": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lange drücken: Spiel vormerken, Verein oder Wettbewerb folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press and hold: bookmark the match, follow a club or competition"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basılı tut: maçı işaretle, kulübü ya da ligi takip et"
+          }
+        }
+      }
+    },
+    "sport.info.railHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücken: abspielen · Lange drücken: vormerken und folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press: play · Press and hold: bookmark and follow"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas: oynat · Basılı tut: işaretle ve takip et"
           }
         }
       }

@@ -111,7 +111,7 @@ public enum WebVTTSubtitles {
 
     /// Removes markup (`<i>`, `<b>`, speaker brackets) and resolves the common
     /// character entities — plain text is drawn.
-    static func clean(_ line: String) -> String {
+    package static func clean(_ line: String) -> String {
         var result = line.replacingOccurrences(
             of: "<[^>]+>",
             with: "",

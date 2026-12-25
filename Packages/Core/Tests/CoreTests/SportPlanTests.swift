@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// The schedule: detect the sport, sort out reruns, merge events —
 /// on titles from the REAL provider EPG (dump of 2026-08-16).

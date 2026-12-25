@@ -42,7 +42,7 @@ import ProfileKit
 @MainActor
 public struct SetupState {
 
-    private let keychain: SecureStore
+    private let keychain: any KeyValueStore
     private let listen: PlaylistStore
     private let store: UserDefaults
 
@@ -62,7 +62,7 @@ public struct SetupState {
     static let oldBridgeKey = "setup.portalBridge"
 
     public init(
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         listen: PlaylistStore? = nil,
         store: UserDefaults = .standard,
         ledgerStore: any KeyValueStore = FileStore()

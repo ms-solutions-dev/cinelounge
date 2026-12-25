@@ -961,7 +961,7 @@ struct PortalSettings: View {
     ///
     /// **And when signed in: carry the token forward** (``TokenReconciliation``). Here, after a
     /// revocation, the new token goes into the profile, from where the fallen devices read it.
-    private func determineState(_ bridgeAddress: URL, _ keychain: SecureStore) async -> SignInState {
+    private func determineState(_ bridgeAddress: URL, _ keychain: any KeyValueStore) async -> SignInState {
         func queryState() async -> SignInState {
             await Household.state(
                 basis: bridgeAddress,

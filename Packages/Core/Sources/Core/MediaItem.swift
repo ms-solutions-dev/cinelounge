@@ -47,6 +47,7 @@ public struct MediaItem: Sendable, Equatable, Hashable, Identifiable, Codable {
         case directors
         case seriesClearanceChecked = "serienfreigabeGeprueft"
         case seriesClearance = "serienfreigabe"
+        case isNextUp
     }
 
     public enum Kind: String, Sendable, Equatable, Codable {
@@ -231,6 +232,18 @@ public struct MediaItem: Sendable, Equatable, Hashable, Identifiable, Codable {
     /// rating is in ``ageRating`` as before. Not in the initializer and optional, for
     /// the same reasons as ``seriesClearanceChecked``.
     public var seriesClearance: String?
+
+    /// Whether this episode stands in "Continue Watching" as **the next one** of a series —
+    /// not started, but due (AP95, 2026-12-06).
+    ///
+    /// **The owner's finding:** a finished episode vanished from the row even when the series
+    /// went on, and with it the reminder that there was more to watch. The rule: a series
+    /// stays for 30 days after it was last watched, as long as an unwatched next episode
+    /// exists. The tile then names the episode instead of drawing a progress bar.
+    ///
+    /// Not in the initializer and optional, for the same reasons as
+    /// ``seriesClearanceChecked``; only `== true` is a statement.
+    public var isNextUp: Bool?
 
     public init(
         id: String,

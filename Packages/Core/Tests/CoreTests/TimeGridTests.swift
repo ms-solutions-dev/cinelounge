@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **F-005 (2026-09-04):** 41, 42, 42, 41 ms instead of 41.708 — the cadence that
 /// comes out of millisecond marks when nobody locks on.

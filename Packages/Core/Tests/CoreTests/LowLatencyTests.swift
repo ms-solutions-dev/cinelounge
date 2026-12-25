@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Turns the half-second test sample into a long channel: the same packets,
 /// repeated several times in a row, with **advanced timestamps**.

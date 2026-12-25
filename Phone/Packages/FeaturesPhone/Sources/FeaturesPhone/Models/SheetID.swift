@@ -56,6 +56,10 @@ public enum SheetID: String, CaseIterable, Sendable, Identifiable {
 
     // Live
     case channelGroups = "senderGruppen"
+    /// The stations of a match in the schedule (AP96, S5) — each with where its assignment
+    /// comes from and what the guide says it shows. Until then the phone played the first
+    /// channel of a row and offered no choice at all.
+    case sportChannels = "sportSender"
 
     // Player
     case trackSelection = "spurwahl"
@@ -75,7 +79,9 @@ public enum SheetID: String, CaseIterable, Sendable, Identifiable {
         // Downloads"); since AP12 there is one row per library, and on this server that is five
         // alone. `.large` as the second detent stays.
         case .catalogChoice: 0.63
-        case .portalChoice, .target, .deleteList, .signOut, .before: 0.45
+        // The station sheet of a match: a heading and usually two to four rows — the rest
+        // scrolls, `.large` is the second detent.
+        case .portalChoice, .target, .deleteList, .signOut, .before, .sportChannels: 0.45
         // **The season selection is as tall as the register and for the same reason.** Twelve
         // seasons are twelve rows; a sheet that shows half of them replaces the scrolling of the
         // chip row with scrolling in the sheet and would have gained nothing.

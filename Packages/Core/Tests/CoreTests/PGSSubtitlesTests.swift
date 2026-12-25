@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Tests against a **real** server response: the first eight
 /// display units of the German PGS track of Ink Ledger S01E01, cut raw from the

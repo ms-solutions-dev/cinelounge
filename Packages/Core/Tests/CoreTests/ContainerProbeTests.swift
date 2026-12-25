@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The container from the bytes instead of from the name — AP3 · V3c.
 ///

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **F-025 (2026-09-28):** The walk through a truncated file takes minutes; whoever
 /// went back before threw it away.

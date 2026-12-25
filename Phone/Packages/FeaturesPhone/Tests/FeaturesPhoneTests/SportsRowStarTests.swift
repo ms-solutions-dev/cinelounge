@@ -1,6 +1,7 @@
 import Core
 import Foundation
 import SourceProbe
+import Sport
 import Testing
 
 @testable import FeaturesPhone
@@ -22,7 +23,7 @@ struct SportsRowStarTests {
 
     static func row(_ watchlist: SportReminderList) -> SportRow {
         SportRow(
-            event: game, channelName: nil, watchlist: watchlist, now: Date(timeIntervalSince1970: 0),
+            event: game, stations: [], watchlist: watchlist, now: Date(timeIntervalSince1970: 0),
             matches: {}, memorize: {}, followClub: { _ in }, followCompetition: { _ in })
     }
 

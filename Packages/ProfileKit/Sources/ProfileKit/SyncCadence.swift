@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// When syncing happens — and when it does not.
 ///
@@ -94,4 +95,25 @@ public enum SyncCall {
     nonisolated(unsafe) public static var notify: (@Sendable (SyncCadence.Occasion) -> Void)?
 
     public static func call(_ reason: SyncCadence.Occasion) { notify?(reason) }
+
+    /// The same call once things have calmed down — **for what comes in quick succession.**
+    ///
+    /// Zapping used to start a full pass over all profiles with every channel (AP97, N1). Each
+    /// further call starts the wait over, so ten channels in a row make one pass, after the last.
+    /// If the app is ended before that, the next start takes it up.
+    public static func callWhenSettled(
+        _ reason: SyncCadence.Occasion, after wait: Duration = .seconds(5)
+    ) {
+        let next = Task {
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled else { return }
+            call(reason)
+        }
+        pending.withLock { waiting in
+            waiting?.cancel()
+            waiting = next
+        }
+    }
+
+    private static let pending = Mutex<Task<Void, Never>?>(nil)
 }

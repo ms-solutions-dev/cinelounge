@@ -85,7 +85,7 @@ extension StartChoice {
     @discardableResult
     public func apply(
         in ledger: inout ProfileBook,
-        keychain: SecureStore,
+        keychain: any KeyValueStore,
         deviceStore: any KeyValueStore,
         ledgerStore: any KeyValueStore
     ) -> ProfileSwitch.SwitchOutcome? {

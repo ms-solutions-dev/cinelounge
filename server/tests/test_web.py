@@ -250,6 +250,103 @@ def test_weiterschauen_zeigt_nur_angefangenes(world):
     assert "ahorn:kurz:" not in kennungen  # under 30 s is a peek, not a start
 
 
+def test_weiterschauen_traegt_die_naechste_folge(world):
+    """AP95, 06.12.2026: a finished episode left the row although the series went on.
+
+    The app reports the next episode with `next_up`; it stands in the row
+    without a position, and it leaves on its own once it is started properly.
+    """
+    client, tokens = world
+    head = {"X-CL-Device": tokens["sina"]}
+    client.post(
+        "/state",
+        headers=head,
+        json={"key": "ahorn:wellenreiter-s1e4:", "position_s": 2950, "duration_s": 3000},
+    )
+    client.post(
+        "/state",
+        headers=head,
+        json={"key": "ahorn:wellenreiter-s1e5:", "series": "ahorn:wellenreiter:", "next_up": True},
+    )
+    zeilen = {x["key"]: x for x in client.get("/resume", headers=head).json()["resumable"]}
+    assert "ahorn:wellenreiter-s1e4:" not in zeilen  # watched
+    assert zeilen["ahorn:wellenreiter-s1e5:"]["next_up"] is True
+
+    # Started properly: an ordinary row now, with a position and without the mark.
+    client.post(
+        "/state",
+        headers=head,
+        json={"key": "ahorn:wellenreiter-s1e5:", "position_s": 400, "duration_s": 3000},
+    )
+    zeile = client.get("/state?key=ahorn:wellenreiter-s1e5:", headers=head).json()
+    assert zeile["next_up"] is False
+
+    # Watched to the end: gone, and the mark with it.
+    client.post(
+        "/state",
+        headers=head,
+        json={"key": "ahorn:wellenreiter-s1e5:", "position_s": 2990, "duration_s": 3000},
+    )
+    kennungen = [x["key"] for x in client.get("/resume", headers=head).json()["resumable"]]
+    assert "ahorn:wellenreiter-s1e5:" not in kennungen
+
+
+def test_letzte_folge_wartet_auf_eine_neue(world):
+    """The last episode watched: the series waits for a new one, also across devices.
+
+    The app sets `next_up` on the watched row; `/resume` hands it out under
+    `waiting`, never as a row. The credits keep reporting a position — that must
+    not wipe the mark; a new start does.
+    """
+    client, tokens = world
+    head = {"X-CL-Device": tokens["sina"]}
+    schluessel = "ahorn:wellenreiter-s1e8:"
+    client.post(
+        "/state", headers=head, json={"key": schluessel, "position_s": 2900, "duration_s": 3000}
+    )
+    client.post("/state", headers=head, json={"key": schluessel, "next_up": True})
+    # The credits roll on.
+    client.post(
+        "/state", headers=head, json={"key": schluessel, "position_s": 2960, "duration_s": 3000}
+    )
+
+    antwort = client.get("/resume", headers=head).json()
+    assert [x["key"] for x in antwort["waiting"]] == [schluessel]
+    assert schluessel not in [x["key"] for x in antwort["resumable"]]
+
+    # Watched again from the start: no longer waiting.
+    client.post(
+        "/state", headers=head, json={"key": schluessel, "position_s": 120, "duration_s": 3000}
+    )
+    assert client.get("/resume", headers=head).json()["waiting"] == []
+
+
+def test_naechste_folge_bleibt_dreissig_tage(world, monkeypatch):
+    """The owner's choice: thirty days after the series was last watched, then it goes."""
+    from types import SimpleNamespace
+
+    from cinelounge.household import progress as progress_modul
+
+    client, tokens = world
+    head = {"X-CL-Device": tokens["sina"]}
+    jetzt = 1_800_000_000.0
+
+    # Only the clock of the progress book moves — the sign-in keeps the real one.
+    def uhr(sekunden: float) -> None:
+        monkeypatch.setattr(progress_modul, "time", SimpleNamespace(time=lambda: sekunden))
+
+    uhr(jetzt)
+    client.post("/state", headers=head, json={"key": "ahorn:wellenreiter-s1e6:", "next_up": True})
+
+    uhr(jetzt + 29 * 86_400)
+    kennungen = [x["key"] for x in client.get("/resume", headers=head).json()["resumable"]]
+    assert "ahorn:wellenreiter-s1e6:" in kennungen
+
+    uhr(jetzt + 31 * 86_400)
+    kennungen = [x["key"] for x in client.get("/resume", headers=head).json()["resumable"]]
+    assert "ahorn:wellenreiter-s1e6:" not in kennungen
+
+
 def test_play_bricht_nicht_an_einer_methode_die_das_portal_nicht_hat(world):
     """`/play?address=` looks the language up — and took everything down with it.
 

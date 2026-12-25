@@ -1,5 +1,6 @@
 import Core
 import DesignSystem
+import Sport
 import SwiftUI
 
 /// What the Live area shows: the area itself, the adult channels, the

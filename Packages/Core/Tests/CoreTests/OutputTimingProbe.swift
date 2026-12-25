@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Throwaway probe: the frame times of the REMUXED output.
 @Suite("Output timing probe")

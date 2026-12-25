@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The file probe: runs an MKV through the file remuxer (as in the player) and
 /// measures the finished pieces — frame durations, audio start and end per piece,

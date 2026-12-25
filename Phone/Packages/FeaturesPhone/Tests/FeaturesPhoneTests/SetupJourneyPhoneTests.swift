@@ -36,7 +36,7 @@ struct SetupJourneyPhoneTests {
         init() {
             let name = "probe.\(UUID().uuidString)"
             stores = SetupHub.Stores(
-                keychain: SecureStore(service: name), ledger: InMemoryStore(),
+                keychain: InMemoryStore(), ledger: InMemoryStore(),
                 lists: PlaylistStore(
                     store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
                 defaults: UserDefaults(suiteName: name) ?? .standard, cloud: { nil })

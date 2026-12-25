@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// Measuring probe for channel captures: the real stream through the real
 /// repackager, and the result is really **decoded** — only that proves that picture

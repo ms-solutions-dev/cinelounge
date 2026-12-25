@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The seam with clusters that do not start at a keyframe** (F-023,
 /// 2026-09-05, "K for Kestrel").

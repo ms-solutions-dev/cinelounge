@@ -44,6 +44,28 @@ extension PlayerModelTests {
         #expect(source.reports.count > 2, "and reports progress afterwards")
     }
 
+    // MARK: - AP97
+
+    /// If tvOS ends the app in the background, ``PlayerModel/finish()`` never runs.
+    @Test("N2: Going to the background reports the position and keeps the session")
+    func backgroundReportsThePosition() async throws {
+        let (model, host, source) = make()
+        host.engine.status = .playing
+        host.engine.position = 100
+        await model.tick()
+        host.engine.position = 107
+        await model.tick()
+        let previous = source.reports.count
+
+        model.noteBackground()
+        for _ in 0..<200 where source.reports.count == previous {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(source.reports.count == previous + 1)
+        #expect(source.ended.isEmpty)
+    }
+
     // MARK: - S6
 
     @Test("S6: The next episode starts at normal speed")

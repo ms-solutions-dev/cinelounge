@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// DTS in the app (AP10 · 1, 2026-09-04): The core from libdcadec, the PCM to AAC. The test
 /// file is an excerpt from a real DTS 5.1 Matroska (H.264, 48 kHz), 1 MiB like the

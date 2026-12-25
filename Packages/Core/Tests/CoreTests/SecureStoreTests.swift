@@ -16,8 +16,8 @@ struct AccountListTests {
             username: user, accessToken: tag)
     }
 
-    private static func storage() -> SecureStore {
-        SecureStore(service: "probe.\(UUID().uuidString)")
+    private static func storage() -> InMemoryStore {
+        InMemoryStore()
     }
 
     /// **The same person on two servers is two accounts.**

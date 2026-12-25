@@ -55,9 +55,9 @@ public enum ListMigration {
             guard !catalog.playlists.contains(where: { $0.id == fresh }) else { continue }
 
             for bucket in [nil] + profile.map(Optional.init) {
-                var ledger = StillLedger.read(from: store, forItem: bucket)
-                guard ledger.rekey(from: list.id, after: fresh) else { continue }
-                ledger.write(in: store, forItem: bucket)
+                StillLedger.change(in: store, forItem: bucket) {
+                    _ = $0.rekey(from: list.id, after: fresh)
+                }
             }
             if catalog.rekey(list.id, after: fresh) { counted += 1 }
         }

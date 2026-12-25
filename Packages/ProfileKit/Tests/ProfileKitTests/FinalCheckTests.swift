@@ -48,7 +48,7 @@ struct FinalCheckTests {
     @Test("N-1: Switching to a profile without Jellyfin empties the session, not the list")
     func switchWithoutMediaServerClearsSession() throws {
         try ProfilePointer.als(nil) {
-            let sharedStore = SecureStore(service: "abschluss.\(UUID().uuidString)")
+            let sharedStore = InMemoryStore()
             defer { try? sharedStore.clearCredentials() }
             try sharedStore.memorize(
                 ServerCredentials(

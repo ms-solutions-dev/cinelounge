@@ -139,15 +139,17 @@ public enum ProfileMove {
     private static func moveState(
         from leaving: Profile.Identifier, after remains: Profile.Identifier, in store: any KeyValueStore
     ) {
-        let old = StillLedger.read(from: store, forItem: leaving.rawValue)
-        guard old != StillLedger() else { return }
-        let target = StillLedger.read(from: store, forItem: remains.rawValue)
-        // **The outbox of both, by time.** What one of the two has not yet sent
-        // has happened regardless; throwing it away would mean withholding a step from the sync.
-        let post = Self.post(target.journal, old.journal).suffix(StillLedger.maximumCount)
-        StillLedger(state: merge(target.state, using: old.state), journal: Array(post))
-            .write(in: store, forItem: remains.rawValue)
-        StillLedger().write(in: store, forItem: leaving.rawValue)
+        StillLedger.exclusively {
+            let old = StillLedger.read(from: store, forItem: leaving.rawValue)
+            guard old != StillLedger() else { return }
+            let target = StillLedger.read(from: store, forItem: remains.rawValue)
+            // **The outbox of both, by time.** What one of the two has not yet sent
+            // has happened regardless; throwing it away would mean withholding a step from the sync.
+            let post = Self.post(target.journal, old.journal).suffix(StillLedger.maximumCount)
+            StillLedger(state: merge(target.state, using: old.state), journal: Array(post))
+                .write(in: store, forItem: remains.rawValue)
+            StillLedger().write(in: store, forItem: leaving.rawValue)
+        }
     }
 
     /// The outbox of both, by time — **and each event only once** (R6).

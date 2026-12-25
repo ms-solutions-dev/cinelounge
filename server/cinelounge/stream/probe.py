@@ -30,6 +30,8 @@ from urllib.parse import urljoin, urlsplit
 
 import requests
 
+from .proxy import guard
+
 __all__ = ["DrmError", "Find", "probe"]
 
 _ANFRAGEFRIST = 8.0
@@ -347,6 +349,7 @@ def _session(via: str | None) -> requests.Session:
     portal — or, without one, directly. Every probe in here goes over the
     session, so this is the one place it is set."""
     session = requests.Session()
+    session.hooks["response"].append(guard(via)["response"])
     if via:
         session.proxies = {"http": via, "https": via}
     return session

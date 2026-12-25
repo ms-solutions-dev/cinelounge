@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// The window of the schedule — the calculation that sat unchecked in the view layer
 /// until 2026-08-29 and has not been a day any more since 2026-09-02.

@@ -16,7 +16,7 @@ struct CheckStartTakeoverTests {
             let name = "probe.\(UUID().uuidString)"
             let shelves = InMemoryStore()
             let takeover = Takeover(
-                keychain: SecureStore(service: name),
+                keychain: InMemoryStore(),
                 listen: PlaylistStore(
                     store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
                 trust: CertificateTrustStore(store: InMemoryStore()),

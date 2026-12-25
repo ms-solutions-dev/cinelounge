@@ -34,7 +34,7 @@ final class ProfileModel: ObservableObject {
     typealias RemovalOutcome = ProfileManagement.RemovalOutcome
 
     init(
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         store: any KeyValueStore = FileStore(),
         listen: PlaylistStore? = nil,
         cloud: @escaping @MainActor () -> ProfileCloud? = { ProfileCloud.attached },

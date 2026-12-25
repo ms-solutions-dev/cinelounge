@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **Subtitles from the file instead of from the server** (F-035, 2026-10-03): 854 bytes of SRT
 /// cost 2¼ minutes because the server read 11 GB for it.

@@ -135,7 +135,7 @@ public struct ShellView: View {
         .background(ColorRole.reason.color)
         .environment(\.surface, model.surface)
         .sheet(model.sheetState) { identifier in
-            SheetPlaceholder(identifier: identifier, model: model)
+            SheetHost(identifier: identifier, model: model)
         }
         .lockedDoor(model.navigator, state: model.parentalControls, isResponsible: true)
         .onReceive(NotificationCenter.default.publisher(for: ProfilePointer.switched)) { _ in
@@ -184,13 +184,13 @@ public struct ShellView: View {
             model.cloudArrived()
         }
         .sheet(model.sheetState) { identifier in
-            SheetPlaceholder(identifier: identifier, model: model)
+            SheetHost(identifier: identifier, model: model)
         }
         .overlay(isPresented: overlayOpen) {
             OverlaidView(
                 navigator: model.navigator, parentalControls: model.parentalControls
             ) { view in
-                TabPlaceholder(view: view, model: model)
+                ScreenHost(view: view, model: model)
             }
         }
         // **The locked door hangs on both levels and still opens only once.** On iOS an overlay is
@@ -277,6 +277,9 @@ public struct ShellView: View {
         // the same line would stand three times.
         .onChange(of: model.navigator.current == .player, initial: true) { _, isPlaying in
             model.downloads?.claim = isPlaying ? .playbackHere : .unrestricted
+            // And the schedule's self-started guide refresh stops — wherever the picture was
+            // started (AP96, Gegenprüfung MUSS-1).
+            if isPlaying { GuideAutoRefresh.stop() }
         }
         .onChange(of: model.barState, initial: true) { _, state in
             if state == .downloadsOnly { model.enterDownloadsAlone() }
@@ -292,10 +295,10 @@ public struct ShellView: View {
             ForEach(model.tabs) { tab in
                 SwiftUI.Tab(value: tab) {
                     NavigationStack(path: model.path(forItem: tab)) {
-                        TabPlaceholder(tabs: tab, model: model)
+                        ScreenHost(tabs: tab, model: model)
                             .id(model.rootState)
                             .navigationDestination(for: ViewPath.self) { route in
-                                TabPlaceholder(route: route, model: model)
+                                ScreenHost(route: route, model: model)
                             }
                     }
                 } label: {
@@ -335,12 +338,12 @@ public struct ShellView: View {
         NavigationStack(path: model.path(forItem: .library)) {
             VStack(spacing: 0) {
                 InFlightBand { model.networkMonitor.lookUp() }
-                TabPlaceholder(view: .downloads, model: model)
+                ScreenHost(view: .downloads, model: model)
                     .id(model.rootState)
             }
             .background(ColorRole.reason.color)
             .navigationDestination(for: ViewPath.self) { route in
-                TabPlaceholder(route: route, model: model)
+                ScreenHost(route: route, model: model)
             }
         }
     }

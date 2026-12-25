@@ -15,7 +15,7 @@
 #
 # **What is recorded.** One request per competition and day, three days ahead —
 # exactly the reach the sports area is meant to show. The competition list
-# stands in `Packages/Core/Sources/Core/SportCompetition.swift` and is not
+# stands in `Packages/Core/Sources/Sport/SportCompetition.swift` and is not
 # maintained a second time here; it is read from there.
 #
 # **The cut, and what it costs.** The full answers of the 20 competitions over
@@ -40,7 +40,7 @@ mkdir -p "$target"
 # The IDs from the one competition board — not from a second list here in the
 # script. Exactly the drifting apart of two lists is the finding
 # ``SportCompetition`` was set up against.
-slugs=$(grep -oE 'path: "[^"]+"' Packages/Core/Sources/Core/SportCompetition.swift \
+slugs=$(grep -oE 'path: "[^"]+"' Packages/Core/Sources/Sport/SportCompetition.swift \
     | sed 's/path: "//;s/"//')
 if [ -z "$slugs" ]; then
     printf '\033[31m✗\033[0m No IDs found in SportCompetition.swift.\n'

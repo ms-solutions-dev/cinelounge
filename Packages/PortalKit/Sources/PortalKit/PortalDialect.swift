@@ -183,6 +183,9 @@ public enum PortalDialect: String, Sendable, CaseIterable {
         "remaining_s": "rest_s",
         "changed": "geaendert",
         "series": "serie",
+        // The due next episode (AP95). The old bridge does not know it and ignores it.
+        "next_up": "naechste_folge",
+        "waiting": "wartet",
     ]
 
     /// The same way back — for everything the app **sends**.

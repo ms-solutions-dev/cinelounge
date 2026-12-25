@@ -3,6 +3,7 @@ import Diagnose
 import Flows
 import Foundation
 import JellyfinKit
+import MediaContainers
 import Playback
 
 /// The remuxer on the phone — **connected, not rebuilt.**

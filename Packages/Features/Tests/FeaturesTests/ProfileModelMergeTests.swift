@@ -31,7 +31,7 @@ struct ProfileModelMergeTests {
 
     func model(
         _ store: InMemoryStore, cloud: ProfileCloud? = nil,
-        secureStore: SecureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        secureStore: any KeyValueStore = InMemoryStore()
     ) -> ProfileModel {
         ProfileModel(
             keychain: secureStore, store: store, cloud: { cloud },
@@ -75,7 +75,7 @@ struct ProfileModelMergeTests {
     func merge() throws {
         try ProfilePointer.als(nil) {
             let store = InMemoryStore()
-            let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+            let secureStore = InMemoryStore()
             let administration = model(store, secureStore: secureStore)
             let max = try #require(
                 administration.create(name: "Max", color: .turquoise, kind: .adult, avatar: nil))
@@ -121,7 +121,7 @@ struct ProfileModelMergeTests {
 
     /// Two profiles with one media-server account each in the Keychain.
     func withAccounts(
-        _ administration: ProfileModel, _ store: InMemoryStore, _ secureStore: SecureStore,
+        _ administration: ProfileModel, _ store: InMemoryStore, _ secureStore: any KeyValueStore,
         _ pairs: [(Profile.Identifier, String)]
     ) throws {
         for (identifier, user) in pairs {
@@ -147,7 +147,7 @@ struct ProfileModelMergeTests {
     func childIntoActive() throws {
         try ProfilePointer.als(nil) {
             let store = InMemoryStore()
-            let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+            let secureStore = InMemoryStore()
             let administration = model(store, secureStore: secureStore)
             let max = try #require(
                 administration.create(name: "Max", color: .turquoise, kind: .adult, avatar: nil))
@@ -174,7 +174,7 @@ struct ProfileModelMergeTests {
     func removalWithPin() throws {
         try ProfilePointer.als(nil) {
             let store = InMemoryStore()
-            let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+            let secureStore = InMemoryStore()
             let administration = model(store, secureStore: secureStore)
             _ = administration.create(name: "Max", color: .turquoise, kind: .adult, avatar: nil)
             let grandmother = try #require(

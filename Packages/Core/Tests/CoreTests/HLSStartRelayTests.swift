@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The list with start marker — the transcription as a pure calculation.
 @Suite("Continue Watching via the playlist")

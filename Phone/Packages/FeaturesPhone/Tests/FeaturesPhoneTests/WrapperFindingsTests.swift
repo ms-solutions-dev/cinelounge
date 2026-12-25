@@ -124,7 +124,7 @@ struct WrapperFindingsTests {
 
     @Test("H3: The same rule on the TV — once per program run")
     func curtainOnTV() throws {
-        let tv = try SourceText.read("MainView.swift", in: .features)
+        let tv = try SourceText.readType("MainView", in: .features)
         let phone = try SourceText.read("ShellModel.swift", in: .featuresPhone)
         for text in [tv, phone] {
             #expect(text.contains("ProfilePicker.asksNow("))
@@ -262,7 +262,7 @@ struct WrapperFindingsTests {
     @Test("F5: An account switch without a profile rebuilds the sources")
     func accountSwitchWithoutProfile() throws {
         try ProfilePointer.als(nil) {
-            let secure = SecureStore(service: "test.\(UUID().uuidString)")
+            let secure = InMemoryStore()
             defer { try? secure.clearCredentials() }
             let accounts = AccountsModel(
                 keychain: secure, childAccounts: ChildAccountList(store: InMemoryStore()))

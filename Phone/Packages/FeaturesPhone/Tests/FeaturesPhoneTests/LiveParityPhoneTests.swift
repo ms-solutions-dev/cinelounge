@@ -3,6 +3,7 @@ import Flows
 import Foundation
 import ParentalControls
 import PlaylistKit
+import Sport
 import Testing
 
 @testable import FeaturesPhone

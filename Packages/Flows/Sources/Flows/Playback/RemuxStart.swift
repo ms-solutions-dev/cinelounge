@@ -2,6 +2,7 @@ import Core
 import Diagnose
 import Foundation
 import JellyfinKit
+import MediaContainers
 
 /// The own remuxer in front of the engine — **setup and fallback chain for both devices**
 /// (AP58 R4, report A finding S3).

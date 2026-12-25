@@ -48,7 +48,7 @@ struct PerProfilePhoneTests {
         profile.switchTo(zu: fresh.identifier)
         profile.write(in: ledger)
         let state = SetupState(
-            keychain: SecureStore(service: name), listen: listen,
+            keychain: InMemoryStore(), listen: listen,
             store: UserDefaults(suiteName: name) ?? .standard, ledgerStore: ledger)
         return (Setup(state: state, listen: listen, ledger: ledger), old.identifier, fresh.identifier)
     }

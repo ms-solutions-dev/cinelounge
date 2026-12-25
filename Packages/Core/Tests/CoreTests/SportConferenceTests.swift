@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// The row "Bundesliga · 15:30 · 5 matches".
 ///

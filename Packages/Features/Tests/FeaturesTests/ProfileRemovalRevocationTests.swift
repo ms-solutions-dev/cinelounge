@@ -35,7 +35,7 @@ struct ProfileRemovalRevocationTests {
     @Test("2.2: Whoever removes a profile clears its open revocation")
     func removalCleansUp() throws {
         ProfilePointer.als(nil) {
-            let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+            let secureStore = InMemoryStore()
             defer { JoinNote(secureStore).forgetRevocation(childProfile.identifier) }
             ledger([childProfile, max], active: max)
             let model = ProfileModel(keychain: secureStore, store: ledgers)

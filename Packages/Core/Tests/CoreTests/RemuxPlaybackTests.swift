@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The proof that counts: AVFoundation really plays our stream.**
 ///

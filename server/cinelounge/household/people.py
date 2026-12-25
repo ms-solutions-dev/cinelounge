@@ -9,6 +9,7 @@ once before — the parental lock claimed to block what it did not block.
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
 from dataclasses import dataclass
 from typing import Final, Literal
@@ -35,6 +36,8 @@ _HASHER: Final = PasswordHasher()
 # pointless, short enough that a typo does not cost the evening.
 ATTEMPTS: Final = 5
 LOCKOUT_S: Final = 60.0
+#: From this many remembered names on, those without a running lockout are dropped.
+FEHL_HOECHSTENS: Final = 256
 
 #: Every right the server knows: what a role can grant, plus what only console
 #: access grants. A right that is not listed here belongs to nobody.
@@ -125,6 +128,7 @@ class People:
         # restart lifts the lockout, and rightly so — it is meant to make
         # guessing expensive, not to lock somebody out.
         self._fehl: dict[str, tuple[int, float]] = {}
+        self._fehl_lock = threading.Lock()
 
     # ── Anlegen ──────────────────────────────────────────────────────────────
 
@@ -206,9 +210,7 @@ class People:
         looks for: they do not need to guess right, keeping the service busy is
         enough.
         """
-        remaining, until = self._fehl.get(ident, (ATTEMPTS, 0.0))
-        if remaining <= 0 and time.time() < until:
-            raise f.Error(f.AUTH_LOCKED_OUT, {"seconds": round(until - time.time())}, status=429)
+        self._versuch_nehmen(ident)
 
         with self.store.connect() as v:
             z = v.execute(
@@ -219,7 +221,6 @@ class People:
         # **The same answer for "does not exist" and "wrong PIN".** Otherwise
         # the service tells everyone who tries which accounts exist.
         if z is None:
-            self._danebengegriffen(ident)
             raise f.Error(f.AUTH_BAD_CREDENTIALS, status=401)
         # **Eine Person ohne PIN meldet sich nie mit PIN an** — sie kam über
         # `/join` herein, ihr Ausweis ist die Personenmarke. Ohne diese Zeile
@@ -227,21 +228,36 @@ class People:
         # aus einer falschen Anmeldung würde eine 500. Dieselbe Antwort wie
         # „falsche PIN“, damit niemand erfährt, wer eine PIN hat.
         if not z["pin_hash"]:
-            self._danebengegriffen(ident)
             raise f.Error(f.AUTH_BAD_CREDENTIALS, status=401)
         try:
             _HASHER.verify(z["pin_hash"], pin)
         except VerifyMismatchError:
-            self._danebengegriffen(ident)
             raise f.Error(f.AUTH_BAD_CREDENTIALS, status=401) from None
 
-        self._fehl.pop(ident, None)
+        with self._fehl_lock:
+            self._fehl.pop(ident, None)
         return person_from(z)
 
-    def _danebengegriffen(self, ident: str) -> None:
-        remaining, _ = self._fehl.get(ident, (ATTEMPTS, 0.0))
-        remaining -= 1
-        self._fehl[ident] = (remaining, time.time() + LOCKOUT_S if remaining <= 0 else 0.0)
+    def _versuch_nehmen(self, ident: str) -> None:
+        """Take one attempt — **before** the PIN is computed, and under a lock.
+
+        **The finding (AP97, 25.12.2026):** the attempt used to be counted after
+        argon2. The route runs in a thread pool, so forty requests at once all
+        passed the check before the first one counted, and the minute of pause
+        allowed forty guesses instead of one. A right PIN gives the attempts
+        back.
+        """
+        now = time.time()
+        with self._fehl_lock:
+            remaining, until = self._fehl.get(ident, (ATTEMPTS, 0.0))
+            if remaining <= 0 and now < until:
+                raise f.Error(f.AUTH_LOCKED_OUT, {"seconds": round(until - now)}, status=429)
+            if len(self._fehl) >= FEHL_HOECHSTENS:
+                # Made-up names must not fill the memory. Whoever is locked out
+                # right now stays locked out.
+                self._fehl = {k: v for k, v in self._fehl.items() if v[1] > now}
+            remaining -= 1
+            self._fehl[ident] = (remaining, now + LOCKOUT_S if remaining <= 0 else 0.0)
 
     def remove(self, ident: str) -> None:
         """Take a person out of the household — with everything attached.

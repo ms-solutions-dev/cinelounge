@@ -5324,7 +5324,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programm von %@ · %@ Sendungen"
+            "value": "Zeitschrift von %@ · %@ Sendungen"
           }
         },
         "en": {
@@ -5336,7 +5336,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ tarihli akış · %@ program"
+            "value": "%@ tarihli rehber · %@ program"
           }
         }
       }
@@ -5347,7 +5347,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch kein Programm geholt"
+            "value": "Noch keine Zeitschrift geholt"
           }
         },
         "en": {
@@ -5359,7 +5359,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Henüz yayın akışı alınmadı"
+            "value": "Henüz rehber alınmadı"
           }
         }
       }
@@ -5508,7 +5508,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programm auffrischen"
+            "value": "Zeitschrift auffrischen"
           }
         },
         "en": {
@@ -5520,7 +5520,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yayın akışını yenile"
+            "value": "Rehberi yenile"
           }
         }
       }
@@ -14484,29 +14484,6 @@
         }
       }
     },
-    "sport.empty.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Zeitschrift hält Sendungen für heute, aber keinen Live-Sport darunter. Anbieter reichen meist etwa einen Tag voraus."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The guide holds programmes for today, but no live sport among them. Providers usually supply about a day ahead."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Akışta bugüne ait programlar var ama aralarında canlı spor yok. Sağlayıcılar genelde bir günlük veri verir."
-          }
-        }
-      }
-    },
     "sport.empty.title": {
       "extractionState": "manual",
       "localizations": {
@@ -14530,83 +14507,13 @@
         }
       }
     },
-    "sport.later": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Später heute"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Later today"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün ilerleyen saatlerde"
-          }
-        }
-      }
-    },
-    "sport.moreVersions %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld weitere Fassung"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld weitere Fassungen"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more version"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more versions"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld başka sürüm"
-          }
-        }
-      }
-    },
     "sport.noGuide.button": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programm holen"
+            "value": "Zeitschrift holen"
           }
         },
         "en": {
@@ -14618,7 +14525,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yayın akışını al"
+            "value": "Rehberi al"
           }
         }
       }
@@ -14629,7 +14536,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er wird aus der Programmzeitschrift gerechnet und nicht vom Anbieter geliefert. Einmal abgleichen, dann steht er da."
+            "value": "Er wird aus der Zeitschrift gerechnet und nicht vom Anbieter geliefert. Einmal abgleichen, dann steht er da."
           }
         },
         "en": {
@@ -14641,7 +14548,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sağlayıcıdan gelmez, yayın akışından hesaplanır. Bir kez eşitle, sonra hazır."
+            "value": "Sağlayıcıdan gelmez, rehberden hesaplanır. Bir kez eşitle, sonra hazır."
           }
         }
       }
@@ -14652,7 +14559,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Spielplan braucht das Programm"
+            "value": "Der Spielplan braucht die Zeitschrift"
           }
         },
         "en": {
@@ -14664,53 +14571,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maç programı yayın akışına ihtiyaç duyar"
-          }
-        }
-      }
-    },
-    "sport.now": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Läuft jetzt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On now"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi oynuyor"
-          }
-        }
-      }
-    },
-    "sport.soon": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gleich · nächste Stunde"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Soon · next hour"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Birazdan · önümüzdeki saat"
+            "value": "Maç programı rehbere ihtiyaç duyar"
           }
         }
       }
@@ -17439,6 +17300,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud ve ev ağı"
+          }
+        }
+      }
+    },
+    "sport.noChannel.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Spiel steht im Programm, aber auf keinem Sender, den du siehst – er fehlt in deiner Liste oder ist ausgeblendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The match is in the guide, but on no channel you can see – it is missing from your list or hidden."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maç rehberde var ama görebildiğin hiçbir kanalda değil – kanal listende yok ya da gizli."
           }
         }
       }

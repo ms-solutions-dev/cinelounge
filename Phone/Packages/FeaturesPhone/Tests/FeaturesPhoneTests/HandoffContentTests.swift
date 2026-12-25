@@ -3,6 +3,7 @@ import Foundation
 import PlaylistKit
 import ProfileKit
 import SecondScreen
+import Sport
 import Testing
 
 @testable import FeaturesPhone
@@ -29,7 +30,7 @@ struct HandoffContentTests {
     ) -> HandoffModel {
         let name = "probe.\(UUID().uuidString)"
         let store = UserDefaults(suiteName: name) ?? .standard
-        let keychain = SecureStore(service: name)
+        let keychain = InMemoryStore()
         return HandoffModel(
             status: SetupState(
                 keychain: keychain,
@@ -52,7 +53,7 @@ struct HandoffContentTests {
     ) -> Takeover {
         let name = "probe.\(UUID().uuidString)"
         return Takeover(
-            keychain: SecureStore(service: name),
+            keychain: InMemoryStore(),
             listen: PlaylistStore(
                 store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
             trust: CertificateTrustStore(store: InMemoryStore()),
@@ -173,7 +174,7 @@ struct HandoffContentTests {
     func livePreferencesMigrate() {
         let name = "probe.\(UUID().uuidString)"
         let store = UserDefaults(suiteName: name) ?? .standard
-        let keychain = SecureStore(service: name)
+        let keychain = InMemoryStore()
         var live = LivePreferences.load(from: keychain)
         live.setGroupOrder(["Sport", "Nachrichten"])
         live.setVisible(false, group: "XXX")
@@ -198,7 +199,7 @@ struct HandoffContentTests {
         #expect(bundles.sports == ["tennis"])
 
         let tv = "probe.\(UUID().uuidString)"
-        let tvBundle = SecureStore(service: tv)
+        let tvBundle = InMemoryStore()
         _ = Takeover(
             keychain: tvBundle,
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),

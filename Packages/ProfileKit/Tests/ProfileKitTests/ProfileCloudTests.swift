@@ -272,6 +272,42 @@ struct ProfileCloudTests {
         #expect(reported > 0)
     }
 
+    /// The finding of 2026-12-25 (AP97, H1): the push path goes from the mirror into the book
+    /// without uploading first, and the arriving state replaced everything booked here since.
+    @Test("A remote arrival leaves alone what is not uploaded yet")
+    func arrivalKeepsTheUnsent() async throws {
+        let (tv, ablageTV) = device()
+        let person = profile()
+        create(person, in: ablageTV)
+        await tv.reconcile(person)
+        let (phone, ablagePhone) = device()
+        create(person, in: ablagePhone)
+        await phone.reconcile(person)
+
+        StillLedger.change(in: ablagePhone, forItem: identifier.rawValue) {
+            $0.record(.titlePosition(title: "film-hier", location: 111, duration: 1200))
+            $0.record(.senderfavorit(key: "nordlicht", true))
+        }
+        StillLedger.change(in: ablageTV, forItem: identifier.rawValue) {
+            $0.record(.titlePosition(title: "film-dort", location: 300, duration: 1200))
+        }
+        await tv.reconcile(person)
+        await phone.zone(forItem: identifier)?.reconcile()
+
+        let here = StillLedger.read(from: ablagePhone, forItem: identifier.rawValue)
+        #expect(here.state.titlePositions["film-dort"]?.location == 300)
+        #expect(here.state.titlePositions["film-hier"]?.location == 111)
+        #expect(here.state.channelFavorites == ["nordlicht"])
+
+        // The next pass takes it up, empties the outbox, and the TV gets it.
+        await phone.reconcile(person)
+        #expect(StillLedger.read(from: ablagePhone, forItem: identifier.rawValue).journal.isEmpty)
+        await tv.reconcile(person)
+        let there = StillLedger.read(from: ablageTV, forItem: identifier.rawValue).state
+        #expect(there.titlePositions["film-hier"]?.location == 111)
+        #expect(there.channelFavorites == ["nordlicht"])
+    }
+
     /// **Without a list connection the reconciliation does not touch the channel lists.**
     ///
     /// This is the most dangerous line of this type: A program that does not manage the lists

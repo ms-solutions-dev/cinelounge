@@ -16,7 +16,7 @@ struct SetupCheckMigrationTests {
     static let fresh = URL(string: "http://192.0.2.20:8096")!
 
     private func flow(
-        _ secureStore: SecureStore, identifier: String? = "abc",
+        _ secureStore: any KeyValueStore, identifier: String? = "abc",
         ledgerStore: any KeyValueStore = InMemoryStore()
     ) -> ServerMigrationFlow {
         ServerMigrationFlow(
@@ -28,7 +28,7 @@ struct SetupCheckMigrationTests {
     /// pointing at the old address.
     @Test("After the move the session stays on a profile switch")
     func profileSwitchAfterMigration() async throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let credential = ServerCredentials(
             serverURL: Self.legacy, userID: "u1", username: "Alex", accessToken: "token", serverID: "abc")
         try secureStore.memorize(credential)
@@ -80,7 +80,7 @@ struct SetupCheckMigrationTests {
     /// "moved (0)".
     @Test("The session moves even without an entry in the account list")
     func sessionWithoutList() async throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         try secureStore.saveCredentials(
             ServerCredentials(
                 serverURL: Self.legacy, userID: "u1", username: "Alex", accessToken: "token",
@@ -99,7 +99,7 @@ struct SetupCheckMigrationTests {
     /// E4, second half: **Nothing moved does not mean "moved".**
     @Test("Without any credential at the old address the move reports it")
     func nothingMigrated() async throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let migration = flow(secureStore)
         migration.address = Self.fresh.absoluteString
         await migration.verify()
@@ -112,7 +112,7 @@ struct SetupCheckMigrationTests {
     /// account.
     @Test("If no credential moves, the profiles stay at the old address too")
     func nothingMigratedLeavesProfiles() async throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let parent = Profile(
             name: "Parent",
             credentials: [.jellyfin(server: Self.legacy, userID: "u1", username: "Alex")])
@@ -135,7 +135,7 @@ struct SetupCheckMigrationTests {
     /// session.
     @Test("The server identifier comes from the account that moves")
     func identifierFromAccount() throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let x = URL(string: "http://x.example:8096")!
         let y = URL(string: "http://y.example:8096")!
         let active = ServerCredentials(
@@ -159,7 +159,7 @@ struct SetupCheckSignOutTests {
     /// E11: Signing out did not revoke the token and left it in the account list.
     @Test("Signing out revokes the token and removes the credential from the list")
     func signOutRevokes() async throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let server = URL(string: "http://media.example:8096")!
         let parent = ServerCredentials(
             serverURL: server, userID: "parent", username: "Parent", accessToken: "token-parent")
@@ -182,7 +182,7 @@ struct SetupCheckSignOutTests {
     /// E11: **The session of another account stays in place.**
     @Test("Signing out one account leaves a foreign session alone")
     func foreignSessionRemains() async throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let server = URL(string: "http://media.example:8096")!
         let parent = ServerCredentials(
             serverURL: server, userID: "parent", username: "Parent", accessToken: "token-parent")

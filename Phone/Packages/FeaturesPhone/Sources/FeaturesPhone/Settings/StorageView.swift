@@ -7,7 +7,7 @@ import SwiftUI
 /// Area 10 · Storage — **what really is on this device.**
 ///
 /// **The finding of 2026-09-07:** this file was eight lines of comment. "What is on this device"
-/// stood as a row under the account, ``TabPlaceholder`` had no branch for
+/// stood as a row under the account, ``ScreenHost`` had no branch for
 /// ``ViewID/storage`` — and the viewer landed three taps away from Settings on
 /// "speicher · not built yet" with three developer buttons. The same type of error as with
 /// "Add account" (E23) and the Favorites tab (E26): linked but not built.

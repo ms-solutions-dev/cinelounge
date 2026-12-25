@@ -234,10 +234,14 @@ def test_ein_altes_net_direct_wird_noch_gelesen(tmp_path):
 # ── The relay's way out ──────────────────────────────────────────────────────
 
 
-def test_das_relais_merkt_sich_den_weg_je_host():
+def test_das_relais_merkt_sich_den_weg_je_adresse():
     proxy.allow("https://cdn.example.org/v/1.mp4", {"Referer": "x"}, "http://127.0.0.1:3128")
-    assert proxy.via_for("https://cdn.example.org/other") == "http://127.0.0.1:3128"
-    assert proxy.headers_for("https://cdn.example.org/other") == {"Referer": "x"}
+    assert proxy.via_for("https://cdn.example.org/v/1.mp4") == "http://127.0.0.1:3128"
+    assert proxy.headers_for("https://cdn.example.org/v/1.mp4") == {"Referer": "x"}
+    # Another title on the same host has a way of its own.
+    proxy.allow("https://cdn.example.org/v/3.mp4", {"Referer": "y"})
+    assert proxy.headers_for("https://cdn.example.org/v/1.mp4") == {"Referer": "x"}
+    assert not proxy.is_allowed("https://cdn.example.org/other")
     # Direct again takes the way out with it — a stale route would send the
     # next portal's video through another proxy.
     proxy.allow("https://cdn.example.org/v/2.mp4", {})

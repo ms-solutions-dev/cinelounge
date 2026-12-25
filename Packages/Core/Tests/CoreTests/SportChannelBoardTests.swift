@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import Sport
 
 /// The **living channel board** — what is tested is the rule, not the store.
 ///

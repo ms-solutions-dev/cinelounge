@@ -610,9 +610,9 @@ public final class PlaylistStore: ObservableObject {
     /// the two readings takes someone's favorite away.
     private func record(_ events: [StillEvent]) {
         guard !events.isEmpty else { return }
-        var state = StillLedger.read(from: ledger, forItem: ProfilePointer.active)
-        for event in events { state.record(event) }
-        state.write(in: ledger, forItem: ProfilePointer.active)
+        StillLedger.change(in: ledger, forItem: ProfilePointer.active) { state in
+            for event in events { state.record(event) }
+        }
     }
 }
 

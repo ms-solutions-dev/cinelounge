@@ -52,6 +52,7 @@ struct StoreBackup: @unchecked Sendable {
         // Measure first what would really fit: indented JSON carries about 40 % whitespace.
         let compact = value.utf8.count > Self.entryLimit ? Self.compact(value) : value
         let size = compact.utf8.count
+        if size <= Self.entryLimit { makeRoom(for: size, key: key) }
         var taken = sizes
         let withoutThis = taken.values.reduce(0, +) - (taken[key] ?? 0)
         guard size <= Self.entryLimit, withoutThis + size <= Self.budget,
@@ -72,6 +73,32 @@ struct StoreBackup: @unchecked Sendable {
         store.set(data, forKey: prefix + key)
         taken[key] = size
         store.set(taken, forKey: sizesKey)
+    }
+
+    /// Makes room for a small entry by dropping larger ones, the largest first.
+    ///
+    /// **Small before large** (AP97, 2026-12-25): places used to go in the order of arrival, and
+    /// three full ledgers left none. The profile book, the accounts and the settings are a few kilobytes, and
+    /// without them a ledger is worth nothing — it would have no profile. Nothing is dropped if
+    /// the entry would not fit even then.
+    private func makeRoom(for size: Int, key: String) {
+        let taken = sizes.filter { $0.key != key }
+        var used = taken.values.reduce(0, +)
+        var dropped: [String] = []
+        for (other, otherSize) in taken.sorted(by: { ($0.value, $0.key) > ($1.value, $1.key) }) {
+            guard used + size > Self.budget, otherSize > size else { break }
+            dropped.append(other)
+            used -= otherSize
+        }
+        guard used + size <= Self.budget else { return }
+        for other in dropped {
+            forget(other)
+            if Self.reported.memorize(prefix + other) {
+                Diagnostics.defect(
+                    "Structure store: “\(other)” gave way in the backup — it is lost when the "
+                        + "system clears the cache", since: nil, area: "Ablage")
+            }
+        }
     }
 
     func entry(forItem key: String) -> ContentEntryRecord? {
@@ -96,14 +123,5 @@ struct StoreBackup: @unchecked Sendable {
     }
 
     /// Which keys have already been reported in this run.
-    private static let reported = Reported()
-
-    private final class Reported: @unchecked Sendable {
-        private let lock = NSLock()
-        private var keys: Set<String> = []
-        /// `true` if the key is new — then it is reported.
-        func memorize(_ keyName: String) -> Bool {
-            lock.withLock { keys.insert(keyName).inserted }
-        }
-    }
+    private static let reported = ReportedKeys()
 }

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// VobSub — the subtitles of the DVD, 428 tracks in the catalog.
 ///

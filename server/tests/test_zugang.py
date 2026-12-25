@@ -422,12 +422,15 @@ def test_stream_resolves_again_only_for_who_may_still_see_it(world, monkeypatch)
     def dead(*a, **k):
         raise OSError("gone")
 
-    monkeypatch.setattr(proxy, "is_allowed", lambda a: True)
     monkeypatch.setattr(proxy, "fetch", dead)
     monkeypatch.setattr(playback, "resolve_again", again)
     monkeypatch.setattr(routes, "_GESPIELT", {})
 
-    url = "/stream?address=http%3A%2F%2F192.0.2.9%2Fv&portal=ahorn&source=s1"
+    def signed(portal: str, source: str) -> str:
+        origin = {"portal": portal, "source": source}
+        return proxy.own_address("http://192.0.2.9/v", "", origin)
+
+    url = signed("ahorn", "s1")
     assert client.get(url).status_code == 502
     assert asked == [], "nobody played s1 — nothing is resolved"
 
@@ -440,7 +443,7 @@ def test_stream_resolves_again_only_for_who_may_still_see_it(world, monkeypatch)
     assert asked == ["ahorn"], "the role lost the portal — no new address"
 
     routes._gespielt_merken("nightshift", "s2", "eli")
-    client.get(url.replace("portal=ahorn&source=s1", "portal=nightshift&source=s2"))
+    assert client.get(signed("nightshift", "s2")).status_code == 502
     assert asked == ["ahorn"], "a child's play never re-resolves an 18+ portal"
 
 

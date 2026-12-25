@@ -228,7 +228,7 @@ struct ItemMappingTests {
     @Test("Music, music video, audiobook and book libraries do not appear")
     func foreignLibraries() throws {
         // Jellyfin lists audiobooks as `books` — there is no collection type of their own.
-        for contentType in ["music", "musicvideos", "books"] {
+        for contentType in ["music", "musicvideos", "books", "playlists"] {
             let dto = try JellyfinDecoder.make().decode(
                 BaseItemDto.self,
                 from: Data(#"{"Id":"b1","Name":"X","CollectionType":"\#(contentType)"}"#.utf8))
@@ -247,7 +247,10 @@ struct ItemMappingTests {
     /// library filter reaches.
     @Test("Music and book titles do not become films")
     func foreignTitles() throws {
-        for contentType in ["Audio", "MusicAlbum", "MusicArtist", "MusicVideo", "AudioBook", "Book"] {
+        for contentType in [
+            "Audio", "MusicAlbum", "MusicArtist", "MusicVideo", "AudioBook", "Book",
+            "Playlist", "PlaylistsFolder", "ManualPlaylistsFolder",
+        ] {
             let dto = try JellyfinDecoder.make().decode(
                 BaseItemDto.self, from: Data(#"{"Id":"t1","Name":"X","Type":"\#(contentType)"}"#.utf8))
             #expect(ItemMapping.mediaItem(from: dto) == nil, "\(contentType)")
@@ -255,6 +258,29 @@ struct ItemMappingTests {
         for contentType in ["Movie", "Series", "Episode", "Video", "BoxSet"] {
             let dto = try JellyfinDecoder.make().decode(
                 BaseItemDto.self, from: Data(#"{"Id":"t1","Name":"X","Type":"\#(contentType)"}"#.utf8))
+            #expect(ItemMapping.mediaItem(from: dto) != nil, "\(contentType)")
+        }
+    }
+
+    /// **2026-12-06:** The folder view lists the libraries themselves as `CollectionFolder`.
+    /// The music library stood there as a film and led into its albums folder; the
+    /// film and series libraries must stay.
+    @Test("Library folders of music and playlists drop out of the folder view")
+    func foreignLibraryFolders() throws {
+        for contentType in ["music", "books", "playlists"] {
+            let dto = try JellyfinDecoder.make().decode(
+                BaseItemDto.self,
+                from: Data(
+                    #"{"Id":"f1","Name":"X","Type":"CollectionFolder","CollectionType":"\#(contentType)"}"#
+                        .utf8))
+            #expect(ItemMapping.mediaItem(from: dto) == nil, "\(contentType)")
+        }
+        for contentType in ["movies", "tvshows", "homevideos", "boxsets"] {
+            let dto = try JellyfinDecoder.make().decode(
+                BaseItemDto.self,
+                from: Data(
+                    #"{"Id":"f1","Name":"X","Type":"CollectionFolder","CollectionType":"\#(contentType)"}"#
+                        .utf8))
             #expect(ItemMapping.mediaItem(from: dto) != nil, "\(contentType)")
         }
     }

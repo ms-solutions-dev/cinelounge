@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// The live-edge probe: feeds a recording at PCR rate into the remuxer and
 /// lets AVPlayer play along at the edge — stall ticks, jumps, stalls.

@@ -82,7 +82,7 @@ ALLOWED = {
     # The sports reminder list per profile (decision 27, B5): lives in the file store and
     # takes the `UserDefaults` only in order to take over the phone's oldest list ONCE and
     # to clear it there — nothing new is written there.
-    "Packages/Core/Sources/Core/SportReminderList.swift",
+    "Packages/Core/Sources/Sport/SportReminderList.swift",
     # The device's language choice (`app.language`). It belongs in the default store
     # because the system keeps `AppleLanguages` next to it and both are read together.
     # Since 25.09.2026 (AP46) ``Appsprache`` in Core reads and writes it; a person's

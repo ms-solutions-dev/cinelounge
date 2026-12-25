@@ -7,6 +7,7 @@ import ParentalControls
 import PlaylistKit
 import ProfileKit
 import SecondScreen
+import Sport
 
 /// What happens during a transfer — **from the camera to the receipt.**
 ///
@@ -45,7 +46,7 @@ public final class HandoffModel {
 
     private let status: SetupState
     private let backup: ParentalControlsState
-    private let keychain: SecureStore
+    private let keychain: any KeyValueStore
     private let listen: PlaylistStore
     private let trust: CertificateTrustStore
     private let store: UserDefaults
@@ -59,7 +60,7 @@ public final class HandoffModel {
     public init(
         status: SetupState,
         backup: ParentalControlsState,
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         listen: PlaylistStore = PlaylistStore(
             store: SecureStore(), secrets: SecureStore(), ledger: FileStore()),
         trust: CertificateTrustStore = CertificateTrustStore(),

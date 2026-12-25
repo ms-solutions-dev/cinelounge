@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// H.264 in ten bit — the codec name lies (on-device finding 2026-08-15).
 ///

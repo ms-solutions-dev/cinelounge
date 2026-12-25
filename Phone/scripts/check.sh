@@ -332,7 +332,7 @@ step "Settings catalog"
 #
 # Three things are checked: every operable row is in the catalog or, with a reason, in
 # the exception list; every entry has a language key; and every jump target is actually
-# drawn by the `TabPlaceholder` — the error type "linked but not built" has occurred
+# drawn by the `ScreenHost` — the error type "linked but not built" has occurred
 # three times in this project.
 CATALOG_OUTPUT=$(python3 scripts/catalog.py --check 2>&1)
 if [ $? -eq 0 ]; then

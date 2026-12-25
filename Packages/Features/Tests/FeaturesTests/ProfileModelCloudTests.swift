@@ -36,7 +36,7 @@ struct ProfileModelCloudTests {
     func pushAfterChoice() async throws {
         let tv = device("fernseher")
         let model = ProfileModel(
-            keychain: SecureStore(service: "probe.\(UUID().uuidString)"),
+            keychain: InMemoryStore(),
             store: tv.store, cloud: { tv.cloud })
         let identifier = try #require(
             model.create(name: "Oma", color: .moss, kind: .adult, avatar: nil))

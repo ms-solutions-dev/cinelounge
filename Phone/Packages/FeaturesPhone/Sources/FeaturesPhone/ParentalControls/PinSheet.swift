@@ -1,3 +1,4 @@
+import Core
 import DesignSystemPhone
 import ParentalControls
 import SwiftUI
@@ -17,11 +18,9 @@ import SwiftUI
 /// whoever *changes* it types three times — the old one first, because a PIN that can be changed without the old one
 /// is superfluous at the moment someone wants to change it.
 ///
-/// **No counter and no lock after three wrong attempts.** From the market it is established
-/// that all the work is in *leaving*; a waiting lock hits first the
-/// parent who mistypes in the dark. The escape is explicitly there instead
-/// (``PinForgottenView``), and the PIN applies only to this phone — more severity here
-/// would not be more security, only more annoyance.
+/// **A pause only after ten failures** (``Core/PinAttempts``, 2026-12-25) and none after three:
+/// a waiting lock hits first the parent who mistypes in the dark. The escape is explicitly
+/// there as well (``PinForgottenView``).
 struct PinSheet: View {
 
     let job: PinTask
@@ -167,7 +166,7 @@ struct PinSheet: View {
                 succeeded()
             }
         case .wrong:
-            reject("pin.wrong")
+            reject(PinAttempts.lastWasPaused ? "pin.paused" : "pin.wrong")
         case .repeatEntry:
             report = nil
         case .deviation:

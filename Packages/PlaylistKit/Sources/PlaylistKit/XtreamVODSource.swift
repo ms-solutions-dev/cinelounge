@@ -672,10 +672,8 @@ public actor VODMemory {
         StillLedger.read(from: store, forItem: ProfilePointer.active)
     }
 
-    private func record(_ event: StillEvent) {
-        var ledger = self.ledger
-        ledger.record(event)
-        ledger.write(in: store, forItem: ProfilePointer.active)
+    private func record(_ event: StillEvent, of profile: String? = ProfilePointer.active) {
+        StillLedger.change(in: store, forItem: profile) { $0.record(event) }
     }
 
     /// Puts the remembered states into fresh titles — **and remembers the descriptor
@@ -683,8 +681,9 @@ public actor VODMemory {
     ///
     /// Nothing is created in the process: whoever has no entry here does not get one.
     func enrich(_ items: [MediaItem]) -> [MediaItem] {
-        var ledger = self.ledger
-        let previous = ledger
+        let profile = ProfilePointer.active
+        let ledger = StillLedger.read(from: store, forItem: profile)
+        var cards: [StillEvent] = []
 
         let enrichedItem = items.map { item in
             guard let state = ledger.state.titlePositions[item.id] else { return item }
@@ -693,7 +692,7 @@ public actor VODMemory {
                 || state.image != item.artwork.posterID
                 || (item.seriesID != nil && state.series != item.seriesID)
             {
-                ledger.record(
+                cards.append(
                     .profileCard(
                         title: item.id, name: item.title, kind: item.kind,
                         image: item.artwork.posterID, series: item.seriesID))
@@ -710,7 +709,12 @@ public actor VODMemory {
         }
 
         // **Written once at the end and not per title.** A category has thousands.
-        if ledger != previous { ledger.write(in: store, forItem: ProfilePointer.active) }
+        // Onto the ledger as it is by then: the walk above takes time, and playback keeps booking.
+        if !cards.isEmpty {
+            StillLedger.change(in: store, forItem: profile) { ledger in
+                for card in cards { ledger.record(card) }
+            }
+        }
         return enrichedItem
     }
 
@@ -795,7 +799,22 @@ public actor VODMemory {
         ledger.state.titlePositions.filter(\.value.favorite).map(\.key).sorted()
     }
 
+    /// The profile that started a title — **its reports belong to it, even late ones** (AP97, N10).
+    ///
+    /// The sign-off goes out without anyone waiting for it. Whoever left the film and switched the
+    /// profile right away used to find it under "Continue Watching" of the other person.
+    private var startedBy: [String: String?] = [:]
+
+    func begin(_ itemID: String) { startedBy[itemID] = .some(ProfilePointer.active) }
+
+    func end(_ itemID: String, at position: TimeInterval) {
+        setPosition(position, of: nil, for: itemID)
+        startedBy.removeValue(forKey: itemID)
+    }
+
     func setPosition(_ position: TimeInterval, of duration: TimeInterval?, for itemID: String) {
-        record(.titlePosition(title: itemID, location: position, duration: duration))
+        record(
+            .titlePosition(title: itemID, location: position, duration: duration),
+            of: startedBy[itemID] ?? ProfilePointer.active)
     }
 }

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// How many range requests the walk through the clusters makes **at the same time**.
 ///

@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The proof for the media library: AVFoundation plays remuxed MKV.**
 ///

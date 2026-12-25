@@ -434,12 +434,25 @@ def stream(
     portal: str = Query(""),
     source: str = Query(""),
     buffer_token: str = Query("", alias="buffer"),
+    way_key: str = Query("", alias="way"),
+    sig: str = Query(""),
 ) -> Response:
     """Relay the video stream.
 
-    Only what `/play` resolved itself is cleared — otherwise this would be an
-    open forwarder for every address in the world.
+    Only addresses this service issued itself — `/play` signs them, and the
+    relay signs the links inside a playlist. Without a device token, because a
+    player cannot send one along; the signature takes its place.
     """
+    issued = {
+        "address": address,
+        "portal": portal,
+        "source": source,
+        "buffer": buffer_token,
+        "way": way_key,
+    }
+    if not proxy.is_ours(sig, issued):
+        raise f.Error("stream.not_ours", status=403)
+
     if buffer_token and buffer.has(buffer_token):
         if request.method == "HEAD":
             answered = buffer.head(buffer_token)
@@ -452,16 +465,14 @@ def stream(
                 return StreamingResponse(chunks, status_code=progress, headers=head)
         raise f.Error("stream.buffer_gone", status=502)
 
-    if not proxy.is_allowed(address):
-        raise f.Error("stream.not_ours", status=403)
-
+    way = proxy.way_by_key(way_key) or proxy.way_for(address)
     d = _dienste(request)
     m = d.registry.manifests.get(portal) if portal else None
     base = str(request.base_url).rstrip("/")
 
     if request.method == "HEAD":
         try:
-            progress, head = proxy.head_only(address)
+            progress, head = proxy.head_only(address, way)
         except Exception:
             fresh = _nachaufloesen(request, m, source)
             if not fresh:
@@ -470,7 +481,7 @@ def stream(
         return Response(status_code=progress, headers=head)
 
     try:
-        progress, head, body, whole = proxy.fetch(address, request.headers.get("range"), base)
+        progress, head, body, whole = proxy.fetch(address, request.headers.get("range"), base, way)
     except Exception:
         fresh = _nachaufloesen(request, m, source)
         if not fresh or fresh == address:

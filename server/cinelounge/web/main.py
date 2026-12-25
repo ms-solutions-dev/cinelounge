@@ -325,6 +325,7 @@ def report_progress(
     duration_s: Annotated[float | None, Body(embed=True)] = None,
     watched: Annotated[bool | None, Body(embed=True)] = None,
     favorite: Annotated[bool | None, Body(embed=True)] = None,
+    next_up: Annotated[bool | None, Body(embed=True)] = None,
 ) -> dict[str, Any]:
     """Position, watched mark, favourite — for **the signed-in person**.
 
@@ -345,6 +346,7 @@ def report_progress(
         duration_s=duration_s,
         watched=watched,
         favorite=favorite,
+        next_up=next_up,
     )
 
 
@@ -383,7 +385,12 @@ def favorites(request: Request, person: Anyone, limit: int = 200) -> dict[str, A
 def resumable(request: Request, person: Anyone, limit: int = 50) -> dict[str, Any]:
     d = services(request)
     sichtbar = [m.id for m in _erlaubt(d, person)]
-    return {"resumable": d.progress.resumable(person.id, limit, portals=sichtbar)}
+    return {
+        "resumable": d.progress.resumable(person.id, limit, portals=sichtbar),
+        # Series watched to their last episode, waiting for a new one (AP95).
+        # A key of its own, so that an older app does not show them as rows.
+        "waiting": d.progress.waiting(person.id, limit, portals=sichtbar),
+    }
 
 
 # ── Console ──────────────────────────────────────────────────────────────────

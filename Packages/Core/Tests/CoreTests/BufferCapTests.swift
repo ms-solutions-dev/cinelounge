@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **Cap in bytes, not only in packets** (AP73, 2026-10-11): a UHD picture weighs ten
 /// times an SD picture; the same packet cap let the memory grow ten times as far.

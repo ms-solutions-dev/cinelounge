@@ -3,6 +3,7 @@ import DesignSystem
 import Features
 import Flows
 import JellyfinKit
+import MediaContainers
 import ProfileKit
 import SwiftUI
 

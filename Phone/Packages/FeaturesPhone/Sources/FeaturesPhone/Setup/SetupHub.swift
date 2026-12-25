@@ -22,14 +22,15 @@ public enum SetupHub {
     /// the checks**, so that a check runs the real services against a book it can read back.
     @MainActor
     public struct Stores {
-        public var keychain: SecureStore
+        public var keychain: any KeyValueStore
         public var ledger: any KeyValueStore
         public var lists: PlaylistStore
         public var defaults: UserDefaults
         public var cloud: @MainActor () -> ProfileCloud?
 
         public init(
-            keychain: SecureStore, ledger: any KeyValueStore, lists: PlaylistStore, defaults: UserDefaults,
+            keychain: any KeyValueStore, ledger: any KeyValueStore, lists: PlaylistStore,
+            defaults: UserDefaults,
             cloud: @escaping @MainActor () -> ProfileCloud?
         ) {
             self.keychain = keychain

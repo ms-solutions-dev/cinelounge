@@ -152,6 +152,20 @@ public struct StateRecording: Codable, Sendable, Equatable {
         }
     }
 
+    /// Fills in profile card fields that an arrived state does not carry — see
+    /// ``StillLedger/adopt(_:)``.
+    mutating func keepCards(from previous: StateRecording) {
+        for (title, there) in titlePositions {
+            guard let here = previous.titlePositions[title] else { continue }
+            var state = there
+            state.title = there.title ?? here.title
+            state.kind = there.kind ?? here.kind
+            state.image = there.image ?? here.image
+            state.series = there.series ?? here.series
+            if state != there { titlePositions[title] = state }
+        }
+    }
+
     // MARK: - Der Stand eines Titels
 
     /// How far a title has been watched — and what is on its tile.

@@ -16,15 +16,14 @@ extension ErrorSummary {
 
     /// The response status, if the error carries one.
     static func httpStatus(of error: Error) -> Int? {
-        switch error {
-        case let rejection as LiveRemuxSession.SessionFailure:
-            if case .refused(let status) = rejection { return status }
-            return nil
-        case let area as ByteRangeFailure:
-            if case .badStatus(let status) = area { return status }
-            return nil
-        default:
-            return nil
-        }
+        (error as? any HTTPStatusCarrying)?.httpStatus
     }
+}
+
+/// An error that knows the status the server answered with.
+///
+/// **As a contract and not as a list of types**: the errors belong to `MediaContainers`, and
+/// `Core` lies below it.
+public protocol HTTPStatusCarrying: Error {
+    var httpStatus: Int? { get }
 }

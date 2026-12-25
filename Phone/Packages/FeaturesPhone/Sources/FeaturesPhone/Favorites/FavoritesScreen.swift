@@ -8,7 +8,7 @@ import SwiftUI
 ///
 /// **It stood as a tab in the bar and in no package of the roadmap.** Found on
 /// 2026-09-06 by counting the paths: `CatalogState.tabs` produces it, `Tab.favorites`
-/// has icon and title, and ``TabPlaceholder`` had no branch — whoever
+/// has icon and title, and ``ScreenHost`` had no branch — whoever
 /// tapped it got "favoriten · noch nicht gebaut" along with three developer buttons. One tab
 /// of five, and none of the 130 findings of the pass mentioned it.
 ///

@@ -49,7 +49,7 @@ public final class ServerMigrationFlow {
     /// The address at which the server has been so far.
     public let previous: URL?
     private let knownID: String?
-    private let keychain: SecureStore
+    private let keychain: any KeyValueStore
     /// Wo ``ProfileKit/ProfileBook`` liegt — siehe ``adopt()``.
     private let ledgerStore: any KeyValueStore
     private let query: @Sendable (URL) async throws -> (url: URL, info: JellyfinConnection.ServerInfo)
@@ -69,7 +69,7 @@ public final class ServerMigrationFlow {
     public init(
         from previous: URL?,
         serverID: String?,
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         ledgerStore: (any KeyValueStore)? = nil,
         verify: @escaping @Sendable (URL) async throws -> (url: URL, info: JellyfinConnection.ServerInfo) =
             { try await JellyfinConnection().probeAny($0) }
@@ -91,7 +91,7 @@ public final class ServerMigrationFlow {
     /// the account list by address and user; the session only if it is exactly this
     /// account (a device from the time before the list).
     public static func serverID(
-        server: URL, user: String, in keychain: SecureStore
+        server: URL, user: String, in keychain: any KeyValueStore
     ) -> String? {
         if let account = keychain.allAccounts().first(where: {
             $0.serverURL == server && $0.userID == user
@@ -106,7 +106,7 @@ public final class ServerMigrationFlow {
 
     /// The move of the **signed-in session** — the phone's path.
     public convenience init(
-        sessionFrom keychain: SecureStore = SecureStore(),
+        sessionFrom keychain: any KeyValueStore = SecureStore(),
         verify: @escaping @Sendable (URL) async throws -> (url: URL, info: JellyfinConnection.ServerInfo) =
             { try await JellyfinConnection().probeAny($0) }
     ) {

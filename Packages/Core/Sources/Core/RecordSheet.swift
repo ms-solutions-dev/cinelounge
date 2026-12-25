@@ -17,7 +17,8 @@ import Foundation
 ///
 /// **Unreadable yields `nil` and no error.** ``FileStore`` cannot leave a half file behind
 /// — it writes completely and replaces. But something can still be written into it by hand,
-/// and then "like new" is the only answer that takes nobody's setting away.
+/// and then "like new" is the only answer that keeps the app running. **What was there is set
+/// aside first** (AP97): the next write would otherwise replace it for good.
 public enum RecordSheet {
 
     /// Reads a stored set of fields.
@@ -26,14 +27,33 @@ public enum RecordSheet {
     ) -> Content? {
         guard let text = try? store.value(for: key), let raw = text.data(using: .utf8)
         else { return nil }
-        return try? JSONDecoder().decode(Content.self, from: raw)
+        do {
+            return try JSONDecoder().decode(Content.self, from: raw)
+        } catch {
+            // **Another shape is not damage:** some readers try the old format after the new one.
+            // Only what is no JSON at all counts.
+            if (try? JSONSerialization.jsonObject(with: raw, options: .fragmentsAllowed)) == nil,
+                reported.memorize("read " + key)
+            {
+                try? store.set(text, for: key + damagedSuffix)
+                Diagnostics.defect(
+                    "Structure store: “\(key)” is damaged and starts anew — the old content is kept aside",
+                    since: nil, area: "Ablage")
+            }
+            return nil
+        }
     }
+
+    /// Where a damaged entry is set aside.
+    static let damagedSuffix = ".beschaedigt"
+
+    private static let reported = ReportedKeys()
 
     /// Writes a set of fields.
     ///
-    /// **A failure stays silent and is still visible:** ``FileStore`` reports at startup if it
-    /// may not write anywhere. Reporting individually here would mean writing the same line on
-    /// every keystroke.
+    /// **A failure is reported once per key** (AP97, 2026-12-25). Until then it was silent, with
+    /// the reasoning that ``FileStore`` reports at startup if it may not write anywhere — but a
+    /// disk that fills up later was seen by nobody.
     public static func write(
         _ content: some Encodable, under key: String, in store: any KeyValueStore
     ) {
@@ -42,12 +62,30 @@ public enum RecordSheet {
         guard let raw = try? writer.encode(content),
             let text = String(data: raw, encoding: .utf8)
         else { return }
-        try? store.set(text, for: key)
+        do {
+            try store.set(text, for: key)
+        } catch {
+            guard reported.memorize("write " + key) else { return }
+            Diagnostics.defect(
+                "Structure store: “\(key)” not written: \(Diagnostics.explain(error))",
+                since: nil, area: "Ablage")
+        }
     }
 
     /// **Nothing remembered means: no entry.** A file with an empty list says the same thing
     /// and looks like a setting that nobody made.
     public static func cleanUp(_ key: String, in store: any KeyValueStore) {
         try? store.remove(key)
+    }
+}
+
+/// Which keys have already been reported in this run.
+final class ReportedKeys: @unchecked Sendable {
+    private let lock = NSLock()
+    private var keys: Set<String> = []
+
+    /// `true` if the key is new — then it is reported.
+    func memorize(_ key: String) -> Bool {
+        lock.withLock { keys.insert(key).inserted }
     }
 }

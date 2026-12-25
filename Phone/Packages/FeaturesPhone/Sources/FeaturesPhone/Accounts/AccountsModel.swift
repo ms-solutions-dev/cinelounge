@@ -31,13 +31,13 @@ public final class AccountsModel {
 
     /// Where the session lives — **also for the wrapper's profile switch**, so that it switches
     /// the same session that this list reads (``ProfileKit/ProfileSwitch/episode(account:ledgerStore:keychain:pinStore:deviceStore:pin:)``).
-    let keychain: SecureStore
+    let keychain: any KeyValueStore
     private let childAccounts: ChildAccountList
     /// How a token is revoked on the server — see ``remove(_:)``.
     private let revoke: SignOut.Revocation
 
     public init(
-        keychain: SecureStore = SecureStore(),
+        keychain: any KeyValueStore = SecureStore(),
         childAccounts: ChildAccountList = ChildAccountList(),
         revoke: @escaping SignOut.Revocation = SignOut.onServer
     ) {

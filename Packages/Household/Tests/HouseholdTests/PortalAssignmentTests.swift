@@ -16,7 +16,7 @@ struct PortalAssignmentTests {
     func assignment() throws {
         ProfilePointer.als(nil) {
             let ledger = InMemoryStore()
-            let sharedStore = SecureStore(service: "probe.\(UUID().uuidString)")
+            let sharedStore = InMemoryStore()
             var start = ProfileBook()
             let max = Profile(name: "Max")
             let grandmother = Profile(name: "Oma")
@@ -48,7 +48,7 @@ struct PortalAssignmentTests {
 
     @Test("Without a profile nothing is assigned")
     func withoutProfile() {
-        let sharedStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let sharedStore = InMemoryStore()
         #expect(!PortalAssignment.borrow("x", ledgerStore: InMemoryStore(), keychain: sharedStore))
         #expect(DeviceTrait.profile(from: sharedStore) == nil, "without a profile no head either")
     }
@@ -59,7 +59,7 @@ struct PortalAssignmentTests {
     @Test("The assignment without a loan only writes into the profile")
     func onlyRecord() {
         let ledger = InMemoryStore()
-        let sharedStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let sharedStore = InMemoryStore()
         var start = ProfileBook()
         let max = Profile(name: "Max")
         start.create(max)

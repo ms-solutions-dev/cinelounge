@@ -80,4 +80,57 @@ struct StoreBackupTests {
         #expect(!backedUp.isEmpty)
         #expect(backedUp.count * StoreBackup.entryLimit <= StoreBackup.budget)
     }
+
+    /// Three full ledgers used to leave no place for the profile book (AP97, M4).
+    @Test("A small entry gets a place, the largest gives way")
+    func smallBeforeLarge() throws {
+        let (store, folder, _) = newStore()
+        for number in 1...3 {
+            try store.set(String(repeating: "a", count: 90 * 1024 + number), for: "stand.p\(number)")
+        }
+        try store.set(String(repeating: "b", count: 40 * 1024), for: "profiles")
+        try FileManager.default.removeItem(at: folder)
+
+        #expect(try store.value(for: "profiles").count == 40 * 1024)
+        #expect(try store.value(for: "stand.p1").count == 90 * 1024 + 1)
+        #expect(throws: SecureStore.Failure.notFound) { try store.value(for: "stand.p3") }
+    }
+
+    @Test("A large entry does not push a smaller one out")
+    func largeDoesNotDisplace() throws {
+        let (store, folder, _) = newStore()
+        for number in 1...6 {
+            try store.set(String(repeating: "a", count: 48 * 1024), for: "klein\(number)")
+        }
+        try store.set(String(repeating: "b", count: 90 * 1024), for: "gross")
+        try FileManager.default.removeItem(at: folder)
+        for number in 1...6 { #expect((try? store.value(for: "klein\(number)")) != nil) }
+    }
+}
+
+@Suite("Record sheet")
+struct RecordSheetDamageTests {
+
+    @Test("A damaged entry is set aside before the next write replaces it")
+    func damagedIsKept() throws {
+        let store = InMemoryStore()
+        let key = "stand.\(UUID().uuidString)"
+        try store.set("{\"stand\": {\"titel", for: key)
+
+        #expect(RecordSheet.read([String: Int].self, under: key, from: store) == nil)
+        RecordSheet.write(["neu": 1], under: key, in: store)
+
+        #expect(try store.value(for: key + RecordSheet.damagedSuffix) == "{\"stand\": {\"titel")
+        #expect(RecordSheet.read([String: Int].self, under: key, from: store) == ["neu": 1])
+    }
+
+    /// Readers that try an older format after the new one must not leave copies behind.
+    @Test("Another shape is not damage")
+    func otherShapeIsNoDamage() throws {
+        let store = InMemoryStore()
+        let key = "liste.\(UUID().uuidString)"
+        try store.set("[\"a\"]", for: key)
+        #expect(RecordSheet.read([String: Int].self, under: key, from: store) == nil)
+        #expect((try? store.value(for: key + RecordSheet.damagedSuffix)) == nil)
+    }
 }

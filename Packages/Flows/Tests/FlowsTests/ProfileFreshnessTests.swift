@@ -12,7 +12,7 @@ struct ProfileFreshnessTests {
 
     @Test("Creating marks the profile as fresh")
     func creationIsNoted() throws {
-        let keychain = SecureStore(service: "probe.\(UUID().uuidString)")
+        let keychain = InMemoryStore()
         var deviceValue = LivePreferences()
         deviceValue.setPreviewsChannels(false)
         deviceValue.save(to: keychain)

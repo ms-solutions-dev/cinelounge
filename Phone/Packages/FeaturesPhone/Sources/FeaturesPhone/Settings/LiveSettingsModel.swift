@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import ParentalControls
 import PlaylistKit
+import Sport
 
 /// What the Live area sets — **and where it is written.**
 ///

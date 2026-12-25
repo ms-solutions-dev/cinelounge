@@ -16,7 +16,7 @@ struct ProfileRenameTests {
 
     func administration(_ store: InMemoryStore, cloud: ProfileCloud?) -> ProfileManagement {
         ProfileManagement(
-            keychain: SecureStore(service: "probe.\(UUID().uuidString)"), store: store,
+            keychain: InMemoryStore(), store: store,
             cloud: { cloud }, startStore: UserDefaults(suiteName: "probe.\(UUID().uuidString)")!,
             deviceLists: { nil })
     }

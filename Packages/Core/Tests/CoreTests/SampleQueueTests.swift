@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// A picture without content but with time — for the calculations of the buffer that
 /// is enough: it counts and measures, it does not decode.

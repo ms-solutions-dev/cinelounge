@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Sport
 
 /// Reads the response of ESPN's open scoreboard service.
 ///
@@ -30,7 +31,20 @@ enum ESPNScoreboard {
         let fixtures: [SportFixture]
     }
 
-    static func read(_ data: Data, competition: SportCompetition) -> Reply? {
+    /// The status names under which a game does **not** take place as planned (AP96, M9).
+    ///
+    /// Until AP96 the reader took only identifier, date and teams. A postponed match stayed in
+    /// the plan, and as soon as a placeholder or the channel board found a channel for it, the
+    /// row promised a match that nobody broadcast. `STATUS_DELAYED` is not among them — a
+    /// delayed match still takes place.
+    static let droppedStates: Set<String> = [
+        "STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_CANCELLED", "STATUS_SUSPENDED",
+        "STATUS_ABANDONED", "STATUS_FORFEIT",
+    ]
+
+    /// - Parameter now: when the answer arrived — the state is only as fresh as this moment
+    ///   (``Core/SportFixture/stateAt``).
+    static func read(_ data: Data, competition: SportCompetition, now: Date = Date()) -> Reply? {
         guard let content = try? JSONDecoder().decode(Content.self, from: data),
             let events = content.events
         else { return nil }
@@ -47,6 +61,9 @@ enum ESPNScoreboard {
                 let homeName = home.displayName, !homeName.isEmpty,
                 let awayName = away.displayName, !awayName.isEmpty
             else { return nil }
+            let status = event.status?.type
+            if let name = status?.name, droppedStates.contains(name) { return nil }
+            let state = status?.state.flatMap(SportFixture.State.init(rawValue:))
             return SportFixture(
                 id: SportFixtureProvider.espn.prefix + event.id,
                 source: .espn,
@@ -58,7 +75,11 @@ enum ESPNScoreboard {
                 away: awayName,
                 start: start,
                 homeVariantsList: home.variants,
-                awayVariantsList: away.variants)
+                awayVariantsList: away.variants,
+                state: state,
+                stateAt: state == nil ? nil : now,
+                homeCrest: home.crest,
+                awayCrest: away.crest)
         }
         return Reply(league: league, short: short, fixtures: fixtures)
     }
@@ -92,6 +113,8 @@ enum ESPNScoreboard {
             let shortDisplayName: String?
             let name: String?
             let location: String?
+            /// The crest (AP96) — present in every team sample, missing for Formula 1.
+            let logo: String?
 
             /// The other spellings — without the one that is already the display name,
             /// and without empty lines.
@@ -99,6 +122,12 @@ enum ESPNScoreboard {
                 [shortDisplayName, name, location, abbreviation]
                     .compactMap { $0 }
                     .filter { !$0.isEmpty && $0 != displayName }
+            }
+
+            /// The crest address, only when it is a web address.
+            var crest: String? {
+                guard let logo, logo.hasPrefix("https://") else { return nil }
+                return logo
             }
         }
         struct Participant: Decodable {
@@ -108,10 +137,20 @@ enum ESPNScoreboard {
         struct Match: Decodable {
             let competitors: [Participant]?
         }
+        /// `status.type` — `state` is `pre`, `in` or `post`, `name` for instance
+        /// `STATUS_IN_PROGRESS` or `STATUS_POSTPONED`.
+        struct Status: Decodable {
+            struct Kind: Decodable {
+                let name: String?
+                let state: String?
+            }
+            let type: Kind?
+        }
         struct Event: Decodable {
             let id: String
             let date: String
             let competitions: [Match]?
+            let status: Status?
         }
         let leagues: [League]?
         let events: [Event]?

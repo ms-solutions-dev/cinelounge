@@ -490,12 +490,15 @@ enum BridgeReply {
         /// The series of an episode — the app identifier of its detail page, since
         /// 2026-10-01. Older entries have none; "Details" then shows the episode as before.
         let series: String?
+        /// Not started, but due: the episode after one that was watched to the end (AP95).
+        /// The old bridge and rows from before the column do not carry it.
+        let nextUp: Bool?
 
         enum CodingKeys: String, CodingKey {
             case key = "schluessel", portal, title = "titel", year = "jahr", address = "adresse", kind =
                 "art", image = "bild",
                 seen = "gesehen", favorite = "favorit", portion = "anteil"
-            case changed = "geaendert", series = "serie"
+            case changed = "geaendert", series = "serie", nextUp = "naechste_folge"
             case positionSeconds = "position_s"
             case durationSeconds = "dauer_s"
             case remainingSeconds = "rest_s"
@@ -507,9 +510,13 @@ enum BridgeReply {
         /// make data written by earlier versions unreadable (AP85 B4).
         private enum CodingKeys: String, CodingKey {
             case continueWatching = "weiterschauen"
+            case waiting = "wartet"
         }
 
         let continueWatching: [ProgressRow]
+        /// Series watched up to their last episode, waiting for a new one (AP95) — the
+        /// watched last episode, never a row of its own. The old bridge does not send it.
+        let waiting: [ProgressRow]?
     }
 
     struct Favorites: Decodable {
@@ -558,11 +565,15 @@ struct ProgressReport: Encodable, Sendable {
     /// The identifier of the series this episode belongs to — see
     /// ``PortalSource/children(of:)``.
     var series: String?
+    /// "This is the next episode to watch" (AP95). Sent only for that report; the server
+    /// clears it itself once the episode is started or watched.
+    var nextUp: Bool?
 
     enum CodingKeys: String, CodingKey {
         case portal, key = "schluessel", address = "adresse", title = "titel", year = "jahr", kind = "art",
             image = "bild",
-            seen = "gesehen", favorite = "favorit", language = "sprache", series = "serie"
+            seen = "gesehen", favorite = "favorit", language = "sprache", series = "serie",
+            nextUp = "naechste_folge"
         case positionSeconds = "position_s"
         case durationSeconds = "dauer_s"
     }
@@ -1025,6 +1036,12 @@ extension BridgeReply.ProgressRow {
         )
         item.lastWatched = changed.map(Date.init(timeIntervalSince1970:))
         item.seriesID = series.flatMap { $0.isEmpty ? nil : $0 }
+        // **A due episode draws no bar** (AP95) — its position is zero, and a bar at zero
+        // would look like a title that broke off at once.
+        if nextUp == true {
+            item.isNextUp = true
+            item.progress = nil
+        }
         return item
     }
 }

@@ -331,7 +331,7 @@ struct JoinFlowTests {
         #expect(signedIn == .signedIn)
         #expect(DeviceTrait.own(in: childSlot))
 
-        let sessionKeychain = SecureStore(service: "probe.\(UUID().uuidString)")
+        let sessionKeychain = InMemoryStore()
         ProfilePointer.als(nil) {
             var ledger = self.ledger
             _ = ProfileSwitch.switchTo(
@@ -360,7 +360,7 @@ struct JoinFlowTests {
         var ledger = self.ledger
         ledger.update(max.identifier) { $0.create(.portals(person: "max")) }
         ledger.write(in: ledgers)
-        let sessionKeychain = SecureStore(service: "probe.\(UUID().uuidString)")
+        let sessionKeychain = InMemoryStore()
         ProfilePointer.als(nil) {
             var ledger = self.ledger
             _ = ProfileSwitch.switchTo(

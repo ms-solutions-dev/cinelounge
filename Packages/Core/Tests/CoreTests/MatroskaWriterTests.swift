@@ -4,6 +4,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The own writer for files** (F-023, 2026-09-05): What the
 /// system writer makes from a Matroska, the own one must do the same —

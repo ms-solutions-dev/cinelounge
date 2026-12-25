@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **A channel stayed black because we threw away a picture parameter
 /// set.**

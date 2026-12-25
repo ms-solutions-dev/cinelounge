@@ -154,6 +154,14 @@ public enum SourceText {
         try String(contentsOf: file(name, in: location), encoding: .utf8)
     }
 
+    /// The source of a type **with all its extension files** (`MainView.swift` first, then
+    /// `MainView+….swift`) — so that a check does not have to know which part holds a member.
+    public static func readType(_ name: String, in location: CodeLocation) throws -> String {
+        let parts = try files(in: location).filter { $0.name.hasPrefix(name + "+") }
+        return try ([read(name + ".swift", in: location)] + parts.map(\.content))
+            .joined(separator: "\n")
+    }
+
     /// All Swift files under a location, **including subfolders** and sorted by path.
     ///
     /// - Parameter unterordner: Only this folder under the location, for example `Settings`.

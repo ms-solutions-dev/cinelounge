@@ -2,6 +2,7 @@ import Core
 import Foundation
 import ParentalControls
 import PlaylistKit
+import Sport
 
 /// The channel source as a child sees it — **only the channels of its allow list**
 /// (tvOS roadmap AP52, product decision 14 of 2026-09-25).

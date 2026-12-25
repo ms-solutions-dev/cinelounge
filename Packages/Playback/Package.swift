@@ -19,7 +19,8 @@ let package = Package(
         .target(
             name: "Playback",
             dependencies: [
-                "Core"
+                .product(name: "MediaContainers", package: "Core"),
+                "Core",
             ],
             // AVKit EXPLICITLY: The `avDisplayManager` category on UIWindow
             // lives there, and nothing forces loading via a link symbol —
@@ -34,7 +35,9 @@ let package = Package(
         ),
         .testTarget(
             name: "PlaybackTests",
-            dependencies: ["Playback"]
+            dependencies: [
+                .product(name: "MediaContainers", package: "Core"), "Playback",
+            ]
         ),
     ]
 )

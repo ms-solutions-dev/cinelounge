@@ -1,6 +1,7 @@
 import Core
 import Foundation
 import SQLite3
+import Sport
 import Testing
 
 @testable import PlaylistKit

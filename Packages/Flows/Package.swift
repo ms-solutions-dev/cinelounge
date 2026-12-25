@@ -51,6 +51,8 @@ let package = Package(
         .target(
             name: "Flows",
             dependencies: [
+                .product(name: "MediaContainers", package: "Core"),
+                .product(name: "Sport", package: "Core"),
                 "Core", "Diagnose", "JellyfinKit", "PlaylistKit", "PortalKit", "ParentalControls",
                 "ProfileKit", "Household", .product(name: "CloudSync", package: "grundstock"),
             ],
@@ -60,6 +62,8 @@ let package = Package(
         .testTarget(
             name: "FlowsTests",
             dependencies: [
+                .product(name: "MediaContainers", package: "Core"),
+                .product(name: "Sport", package: "Core"),
                 "Flows", "Core", "JellyfinKit", "PlaylistKit", "PortalKit", "WordingKit",
                 "ParentalControls", .product(name: "CloudSync", package: "grundstock"),
                 "SourceProbe",

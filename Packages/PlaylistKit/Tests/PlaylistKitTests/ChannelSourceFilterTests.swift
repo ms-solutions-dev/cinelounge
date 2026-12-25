@@ -136,6 +136,9 @@ struct ChannelSourceFilterTests {
     /// - `syncGuide`: reads only programme IDs for the guide sync.
     static let rawAccessAllowed: Set<String> = [
         "loaded", "rawDownloads", "refreshedFavorites", "warmFromStore", "invalidate", "syncGuide",
+        // AP96: the body of `syncGuide` moved here so that one fetch runs at a time; the guide
+        // needs every channel of the list, the lock filters what is shown, not what is fetched.
+        "guideSyncBody",
     ]
 
     static let rawAccesses = ["store.merged(", "cache.channels(for:", "lastResult"]

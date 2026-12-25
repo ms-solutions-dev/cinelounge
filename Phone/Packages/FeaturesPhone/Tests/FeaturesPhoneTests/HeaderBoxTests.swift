@@ -15,7 +15,9 @@ private let headerViews = [
     "HeaderSpace.swift",
     "HeaderImage.swift",
     "Wordmark.swift",
-    "TabPlaceholder.swift",
+    "ScreenHost.swift",
+    "ScreenHost+Content.swift",
+    "SheetHost.swift",
 ]
 
 /// The lines of a source file under ``CodeLocation/featuresPhone``.
@@ -60,7 +62,7 @@ func headerImagesFollowTheSizeClass() throws {
             guard code.contains("Metrics.headerBox") else { continue }
             // **The one justified exception.** The player's image is not drawn in the app
             // but goes to the system as the "Now Playing" artwork;
-            // the justification is at `TabPlaceholder.lockImageWidth`.
+            // the justification is at `ScreenHost.lockImageWidth`.
             guard !code.contains("lockImageWidth") else { continue }
             leftovers.append("\(path):\(n + 1)")
         }
@@ -86,8 +88,12 @@ func headerImagesFollowTheSizeClass() throws {
 @Test("Every header view reads the size class instead of setting a second fixed number")
 func headerViewsReadTheSizeClass() throws {
     var withoutClass: [String] = []
-    for path in headerViews {
-        let content = try sourceText(path).joined(separator: "\n")
+    // The three host files are one switch in several files — the size class stands in the first.
+    let hosts = headerViews.filter { $0.contains("Host") }
+    for path in headerViews.filter({ !hosts.contains($0) }) + ["ScreenHost"] {
+        let content =
+            try path == "ScreenHost"
+            ? SourceText.screenHosts() : sourceText(path).joined(separator: "\n")
         let queriesTheTable = content.contains("MetricClass.headerBox(")
         let readsTheClass = content.contains("@Environment(\\.horizontalSizeClass)")
         if !queriesTheTable || !readsTheClass { withoutClass.append(path) }

@@ -24,7 +24,7 @@ struct WhoIsWatchingPhoneTests {
     struct Household {
         let ledger = InMemoryStore()
         let device = InMemoryStore()
-        let keychain = SecureStore(service: "probe.\(UUID().uuidString)")
+        let keychain = InMemoryStore()
         let parent: Profile.Identifier
         let childProfile: Profile.Identifier
         let administration: ProfileManagement
@@ -224,7 +224,7 @@ struct WhoIsWatchingPhoneTests {
         #expect(
             !sheet.contains("[Account]") && !sheet.contains("AccountRow"), "no accounts in the sheet anymore")
         #expect(!sheet.contains("SwitchRow"), "the child mode switch is gone (C10)")
-        let placeholder = try Self.code("TabPlaceholder.swift")
+        let placeholder = try SourceText.strippingCommentLines(SourceText.screenHosts())
         #expect(placeholder.contains("select: { profile in model.switchProfile(profile) }"))
         #expect(placeholder.contains("view == .profile"))
         #expect(placeholder.contains("view == .profileChanged"))

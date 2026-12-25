@@ -12,7 +12,9 @@ import json
 import os
 import sys
 import textwrap
+from collections import OrderedDict
 from importlib.metadata import EntryPoint
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -893,8 +895,8 @@ def relais(monkeypatch):
     from cinelounge.stream import proxy
 
     monkeypatch.setattr(proxy, "_SCHEMATA", dict(proxy._SCHEMATA))
-    monkeypatch.setattr(proxy, "_ERLAUBT", {})
-    monkeypatch.setattr(proxy, "_WEG", {})
+    monkeypatch.setattr(proxy, "_ERLAUBT", OrderedDict())
+    monkeypatch.setattr(proxy, "_WEGE", OrderedDict())
 
     def kein_netz(*a, **kw):
         raise AssertionError("a local address went out to the network")
@@ -905,8 +907,6 @@ def relais(monkeypatch):
 
 
 def _ziele(body: bytes) -> list[str]:
-    from urllib.parse import parse_qs, urlsplit
-
     return [
         parse_qs(urlsplit(z).query)["address"][0]
         for z in body.decode().replace('"', "\n").splitlines()
@@ -934,11 +934,12 @@ def test_eine_lokale_liste_kommt_umgeschrieben_aus_dem_leser(relais):
     assert "mpegurl" in head["Content-Type"]
     assert isinstance(body, bytes)
     assert _ziele(body) == ["https://cdn.example/ton.m3u8", "https://cdn.example/bild720.m3u8"]
-    # The links go out like those of any other list: cleared, with the list's headers.
-    assert relais.is_allowed("https://cdn.example/bild720.m3u8")
-    assert relais.headers_for("https://cdn.example/ton.m3u8") == {
-        "Referer": "https://quelle.example/"
-    }
+    # The links go out like those of any other list: signed, with the list's headers.
+    links = [z for z in body.decode().replace('"', "\n").splitlines() if z.startswith("http://cl/")]
+    for link in links:
+        werte = {k: v[0] for k, v in parse_qs(urlsplit(link).query).items()}
+        assert relais.is_ours(werte.pop("sig"), werte)
+        assert relais.way_by_key(werte["way"]).headers == {"Referer": "https://quelle.example/"}
 
     status, kopf = relais.head_only(LOKAL)
     assert status == 200 and "mpegurl" in kopf["Content-Type"]

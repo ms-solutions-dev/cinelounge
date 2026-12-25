@@ -29,9 +29,9 @@ public enum LiveMemory {
     ) {
         // The "last overall" is written along by ``StateRecording/apply(_:on:)`` — the same
         // rule as before here, now in one place instead of two.
-        var ledger = StillLedger.read(from: store, forItem: ProfilePointer.active)
-        ledger.record(.senderGewaehlt(list: bucket(playlistID), channels: channelID))
-        ledger.write(in: store, forItem: ProfilePointer.active)
+        StillLedger.change(in: store, forItem: ProfilePointer.active) {
+            $0.record(.senderGewaehlt(list: bucket(playlistID), channels: channelID))
+        }
     }
 
     public static func lastChannel(

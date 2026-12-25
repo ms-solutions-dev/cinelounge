@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Sport
 
 /// Where the broadcast slots come from — **one source per country, one interface**.
 ///

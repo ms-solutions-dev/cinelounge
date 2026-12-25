@@ -16,6 +16,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Request
 
 from cinelounge.core import errors as f
+from cinelounge.household.joins import REDEEM_LIMITS
 from cinelounge.household.people import Person
 from cinelounge.web import firstrun
 from cinelounge.web.access import Anyone, services
@@ -160,9 +161,15 @@ def redeem(
     raw = token.strip()
     d = services(request)
     from_where = request.client.host if request.client else ""
-    token = d.devices.redeem(
-        raw.upper() if len(raw) == 6 else raw, name=name[:60], kind=kind, from_where=from_where
-    )
+    throttle = d.joins.throttle
+    throttle.check("redeem", from_where, f.AUTH_LOCKED_OUT, REDEEM_LIMITS)
+    try:
+        token = d.devices.redeem(
+            raw.upper() if len(raw) == 6 else raw, name=name[:60], kind=kind, from_where=from_where
+        )
+    except f.Error:
+        throttle.note("redeem", from_where)
+        raise
     g = d.devices.by_token(token)
     person = d.people.by_id(g.user_id) if g and g.user_id else None
     # **Without `who`.** Whoever redeemed the code is the device itself — nobody

@@ -37,7 +37,7 @@ struct ProfileRemovalChoiceTests {
         _ store: InMemoryStore, cloud: ProfileCloud? = nil, listen: PlaylistStore? = nil
     ) -> ProfileManagement {
         ProfileManagement(
-            keychain: SecureStore(service: "probe.\(UUID().uuidString)"), store: store,
+            keychain: InMemoryStore(), store: store,
             cloud: { cloud }, startStore: UserDefaults(suiteName: "probe.\(UUID().uuidString)")!,
             deviceLists: { listen })
     }
@@ -81,7 +81,7 @@ struct ProfileRemovalChoiceTests {
 
     @Test("The device base goes into the profile only in the startup that creates the profiles")
     func baseOnlyOnCreation() throws {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let ledger = InMemoryStore()
         let standard = UserDefaults(suiteName: "probe.\(UUID().uuidString)")!
         let credential = ServerCredentials(

@@ -18,7 +18,7 @@ struct ServerMigrationFlowTests {
     ) -> ServerMigrationFlow {
         ServerMigrationFlow(
             from: previous, serverID: identifier,
-            keychain: SecureStore(service: "probe.\(UUID().uuidString)"),
+            keychain: InMemoryStore(),
             verify: { address in
                 guard let responds else { throw JellyfinConnection.Failure.unreachable }
                 return (address, responds)

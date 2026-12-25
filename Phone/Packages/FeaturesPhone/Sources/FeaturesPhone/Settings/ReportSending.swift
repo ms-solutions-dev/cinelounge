@@ -2,6 +2,7 @@ import Core
 import Diagnose
 import Foundation
 import JellyfinKit
+import MediaContainers
 
 /// Put the report where it can be looked up — **on the media server.**
 ///

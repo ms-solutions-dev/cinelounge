@@ -79,7 +79,7 @@ struct ProfilePinManagementTests {
     func modelWithCloud() throws {
         let server = MockCloud()
         let store = InMemoryStore()
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let hub = CloudHub(
             service: server.credential("max"), file: nil,
             device: DeviceDescription(identifier: "tv", name: "tv", model: "Test rig"))

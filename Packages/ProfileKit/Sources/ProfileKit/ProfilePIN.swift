@@ -205,8 +205,11 @@ public struct ProfilePIN: Sendable {
     /// asks asks ``isSet`` first.
     public func matches(_ digits: String) -> Bool {
         guard let verifier = entry?.verifier else { return false }
-        return Self.matches(digits, against: verifier)
+        return attempts.check { Self.matches(digits, against: verifier) }
     }
+
+    /// After ten failures in a row the check refuses for a minute.
+    private var attempts: PinAttempts { PinAttempts(store: store, pin: key) }
 
     // MARK: - Schreiben
 

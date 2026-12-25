@@ -38,7 +38,10 @@ public struct StillLedger: Codable, Sendable, Equatable {
     /// make data written by earlier versions unreadable (AP85 B4).
     private enum CodingKeys: String, CodingKey {
         case state = "stand"
-        case journal
+        /// **A new name since AP97** (2026-12-25). Until then the field was called `journal` and was
+        /// never emptied: the entries in existing files have long been uploaded, and replaying
+        /// them in ``adopt(_:)`` would put old marks over newer ones. They are left behind.
+        case journal = "ausgang"
     }
 
     /// The readable truth.
@@ -50,12 +53,10 @@ public struct StillLedger: Codable, Sendable, Equatable {
     /// This many events does the outbox hold — see the reasoning above.
     ///
     /// **Fifty, no longer five hundred** (AP71, 2026-10-11). Five hundred were
-    /// around a hundred kilobytes as a file — and because ``acknowledge(_:)`` was
-    /// never called (the cloud reconciles via the snapshot, not via the journal),
-    /// every ledger ran into that limit and stayed there: too big for the backup
-    /// to `UserDefaults` (AP66), an error line every ten seconds (428 in one
-    /// report, F-017). The only reader of the journal is the profile move, and
-    /// the most recent fifty events are enough for it.
+    /// around a hundred kilobytes as a file: too big for the backup to `UserDefaults`
+    /// (AP66), an error line every ten seconds (428 in one report, F-017). Since AP97 the
+    /// upload empties the outbox (``acknowledge(_:)``), and a running title takes up one
+    /// entry instead of one every ten seconds (``record(_:on:)``) — fifty is plenty.
     public static let maximumCount = 50
 
     public init(state: StateRecording = StateRecording(), journal: [StillLedgerEntry] = []) {
@@ -92,38 +93,61 @@ public struct StillLedger: Codable, Sendable, Equatable {
 
         if case .profileCard = event { return }
 
+        // **A running title keeps one entry.** Its position arrives every ten seconds; without
+        // this, eight minutes of playback would push every other event out of the outbox.
+        if case .titlePosition(let title, _, _) = event {
+            journal.removeAll {
+                if case .titlePosition(title, _, _) = $0.event { true } else { false }
+            }
+        }
         journal.append(StillLedgerEntry(event: event, time: timestamp))
         if journal.count > Self.maximumCount {
             journal.removeFirst(journal.count - Self.maximumCount)
         }
     }
 
-    /// Takes the reconciled events out of the outbox — for AP43.
+    /// Takes the uploaded events out of the outbox.
     ///
-    /// **By count and not by the entries themselves.** Whoever passed entries to
-    /// be struck would have to compare them; but two channel switches to the same
-    /// channel in the same second are equal, and the wrong one would be struck.
-    /// The outbox is a queue: what was collected at the front drops out at the
-    /// front.
-    public mutating func acknowledge(_ count: Int) {
-        guard count > 0 else { return }
-        journal.removeFirst(min(count, journal.count))
+    /// **By the entries and not by count:** between reading and acknowledging, playback may have
+    /// booked again, and ``record(_:on:)`` then replaces an entry in the middle. A count would
+    /// strike the wrong one. Two equal entries carry the same event at the same time — striking
+    /// both loses nothing.
+    public mutating func acknowledge(_ sent: [StillLedgerEntry]) {
+        guard !sent.isEmpty else { return }
+        journal.removeAll { sent.contains($0) }
     }
 
-    /// Takes over a state **without booking it.**
+    /// Takes over a state from outside — **and puts what has not been sent yet back on top.**
     ///
-    /// **The path for everything that comes from outside** — today the
-    /// reconciliation via iCloud (AP43). An entry in the journal would be exactly
-    /// wrong here: the journal is an outbox, and what has just arrived would go
-    /// back up on the next round. Two devices would push the same state to each
-    /// other endlessly, each time with a new timestamp — the rule "the younger
-    /// writer wins" would then decide between two copies of the same value.
+    /// Nothing is booked: what has just arrived must not go back up on the next round, or two
+    /// devices would push the same state to each other endlessly.
     ///
-    /// **The outbox stays.** What this device has not yet sent remains in the
-    /// journal; the incoming state is already merged with it, otherwise nobody
-    /// would have sent it.
+    /// **The finding (AP97, 2026-12-25):** this used to be `state = new`. A silent push takes the
+    /// path mirror → book without a preceding upload, and what was booked here since the last
+    /// upload — a channel favourite, a hidden group, a position — was gone without a message. The
+    /// outbox knows exactly these events.
+    ///
+    /// **For a title the younger one wins:** if another device touched it after our event, its
+    /// position stays. A favourite mark is applied regardless; it says nothing about the position.
+    ///
+    /// **The profile card stays if the arriving record has none.** The series is not part of the
+    /// cloud record at all and would otherwise be lost with every arrival.
     public mutating func adopt(_ new: StateRecording) {
+        let previous = state
         state = new
+        for entry in journal {
+            switch entry.event {
+            case .titlePosition(let title, _, _), .seen(let title, _):
+                if let there = new.titlePositions[title]?.recent, there > entry.time { continue }
+                state.apply(entry.event, on: entry.time)
+            case .titelfavorit(let title, _):
+                let there = new.titlePositions[title]?.recent ?? .distantPast
+                state.apply(entry.event, on: max(there, entry.time))
+            default:
+                state.apply(entry.event, on: entry.time)
+            }
+        }
+        state.keepCards(from: previous)
     }
 
     // MARK: - Umschlüsseln
@@ -137,9 +161,8 @@ public struct StillLedger: Codable, Sendable, Equatable {
     /// has a state that points to something that does not exist — and that looks
     /// like "never watched".
     ///
-    /// **The journal stays as it is.** It is an outbox: what is in it has already
-    /// happened, and the receiver (AP43) knows both keys because it witnesses the
-    /// move itself. Rewriting it too would mean changing the past.
+    /// **The outbox moves along** (AP97): ``adopt(_:)`` replays it on this very device, and an
+    /// event with the old key would bring the old list back.
     ///
     /// - Returns: Whether anything changed.
     @discardableResult
@@ -159,7 +182,12 @@ public struct StillLedger: Codable, Sendable, Equatable {
             state.titlePositions[fresh + title.dropFirst(old.count)] = location
         }
 
-        return state != previous
+        let previousJournal = journal
+        journal = journal.map {
+            StillLedgerEntry(event: Self.rekeyed($0.event, from: old, after: fresh), time: $0.time)
+        }
+
+        return state != previous || journal != previousJournal
     }
 
     /// An ID with a new list ID at the front — **only with the hash sign.** Without
@@ -170,7 +198,57 @@ public struct StillLedger: Codable, Sendable, Equatable {
         return fresh + identifier.dropFirst(old.count)
     }
 
+    private static func rekeyed(
+        _ event: StillEvent, from old: String, after fresh: String
+    ) -> StillEvent {
+        func new(_ identifier: String) -> String { rewritten(identifier, from: old, after: fresh) }
+        switch event {
+        case .senderGewaehlt(let list, let channels):
+            return .senderGewaehlt(list: list == old ? fresh : list, channels: new(channels))
+        case .titlePosition(let title, let location, let duration):
+            return .titlePosition(title: new(title), location: location, duration: duration)
+        case .seen(let title, let note):
+            return .seen(title: new(title), note)
+        case .titelfavorit(let title, let tag):
+            return .titelfavorit(title: new(title), tag)
+        case .senderfavorit, .senderreihenfolge, .profileCard:
+            return event
+        }
+    }
+
     // MARK: - Ablage
+
+    /// Guards every read-change-write of a ledger, see ``change(in:forItem:_:)``.
+    private static let gate = NSRecursiveLock()
+
+    /// Runs several ledger steps without another writer in between.
+    ///
+    /// **Only for what is read and written back right away** — never around network or lists.
+    public static func exclusively<Result>(_ work: () throws -> Result) rethrows -> Result {
+        gate.lock()
+        defer { gate.unlock() }
+        return try work()
+    }
+
+    /// Reads, changes and writes a ledger in one go — **the only way to change a stored one.**
+    ///
+    /// The file has several writers in different isolations: playback in its own actor, the
+    /// channel lists, the channel memory and the reconciliation on the main actor. Each used to
+    /// read the whole ledger and write the whole ledger back; whoever wrote second erased what the
+    /// first had booked in between (AP97, finding M5).
+    @discardableResult
+    public static func change<Result>(
+        in store: any KeyValueStore, forItem profile: String? = nil,
+        _ work: (inout StillLedger) -> Result
+    ) -> Result {
+        exclusively {
+            let previous = read(from: store, forItem: profile)
+            var ledger = previous
+            let result = work(&ledger)
+            if ledger != previous { ledger.write(in: store, forItem: profile) }
+            return result
+        }
+    }
 
     /// **One file per profile**, by the store rule from `README.md`: state belongs
     /// in the Standbuch, and the Standbuch is structure, so one file.

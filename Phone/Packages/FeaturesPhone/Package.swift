@@ -68,6 +68,8 @@ let package = Package(
         .target(
             name: "FeaturesPhone",
             dependencies: [
+                .product(name: "MediaContainers", package: "Core"),
+                .product(name: "Sport", package: "Core"),
                 "Core", "JellyfinKit", "PlaylistKit", "PortalKit", "RatingsKit", "Playback",
                 "DesignSystemPhone", "Diagnose", "Flows", "NetworkStatus", "ParentalControls", "Downloads",
                 "SecondScreen", "ProfileKit", "Household", "Trailer",
@@ -79,7 +81,11 @@ let package = Package(
         // source. The folder copy keeps the path `Fixtures/…` in the bundle; the same construction
         // as in the sister project at `PlaylistKit`.
         .testTarget(
-            name: "FeaturesPhoneTests", dependencies: ["FeaturesPhone", "Flows", "SourceProbe"],
+            name: "FeaturesPhoneTests",
+            dependencies: [
+                .product(name: "MediaContainers", package: "Core"),
+                .product(name: "Sport", package: "Core"), "FeaturesPhone", "Flows", "SourceProbe",
+            ],
             resources: [.copy("Fixtures")]),
     ]
 )

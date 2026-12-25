@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **Testing is done on real files from the media library**, not on built ones.
 ///

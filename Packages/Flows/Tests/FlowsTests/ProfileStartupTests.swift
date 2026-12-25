@@ -24,7 +24,7 @@ struct ProfileStartupTests {
 
     @MainActor
     struct Device {
-        let secureStore = SecureStore(service: "probe.\(UUID().uuidString)")
+        let secureStore = InMemoryStore()
         let ledger = InMemoryStore()
         let standard = UserDefaults(suiteName: "probe.\(UUID().uuidString)")!
 

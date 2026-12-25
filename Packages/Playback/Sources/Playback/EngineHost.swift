@@ -1,6 +1,7 @@
 import AVFoundation
 import Core
 import Foundation
+import MediaContainers
 import Observation
 
 /// Holds the engine that belongs to a target and hands it out as a ``PlaybackController``.

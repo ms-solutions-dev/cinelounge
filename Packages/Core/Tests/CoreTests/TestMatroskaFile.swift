@@ -1,6 +1,7 @@
 import Foundation
 
 @testable import Core
+@testable import MediaContainers
 
 /// Builds a **complete** MKV file from real blocks — with a seek table.
 ///

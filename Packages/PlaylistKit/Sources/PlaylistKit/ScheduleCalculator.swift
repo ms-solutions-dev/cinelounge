@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Sport
 
 /// Computes the schedule — **outside ``LiveLibrary``, and at most
 /// once per state of the cache**.

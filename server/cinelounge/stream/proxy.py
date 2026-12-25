@@ -30,11 +30,19 @@ reach directly, the detour is bandwidth spent on the home network.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import ipaddress
 import re
+import secrets
+import socket
 import threading
+import time
+from collections import OrderedDict
 from collections.abc import Callable, Iterator
-from typing import Final
-from urllib.parse import quote, urlsplit, urlunsplit
+from dataclasses import dataclass, field
+from typing import Any, Final
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
 import requests
 
@@ -52,16 +60,44 @@ _ZURUECK = (
     "last-modified",
 )
 
-# Addresses that may be relayed, together with the headers the host expects.
-# **Without this list `/stream` would be an open forwarder** for every address
-# in the world — an unnecessary gift inside one's own network. Only what `/play`
-# resolved itself gets entered.
-_ERLAUBT: dict[str, dict[str, str]] = {}
-# **The way out, beside the headers.** A routed portal's video leaves the same
-# way as its listing — the host answers the page and the segments alike. Keyed
-# by host like the headers, and for the same reason: a playlist's segments come
-# from the same host as the playlist.
-_WEG: dict[str, str] = {}
+
+@dataclass(frozen=True, slots=True)
+class Way:
+    """How a stream is fetched: the headers its host expects and the way out.
+
+    **It belongs to one playback, not to a host** (AP97, 25.12.2026). Until then
+    both were keyed by host, and two titles of the same host with different
+    headers overwrote each other in the middle of the film.
+    """
+
+    headers: dict[str, str] = field(default_factory=dict)
+    via: str | None = None
+
+    @property
+    def key(self) -> str:
+        raw = repr((sorted(self.headers.items()), self.via))
+        return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+#: Signs every address the relay hands out. **Without it `/stream` would be an
+#: open forwarder.** Until AP97 a whole host was cleared once and stayed open
+#: until the restart, for every path and every device in the network. A player
+#: cannot send a device token along, so the address itself has to be the proof:
+#: only what this process issued is fetched. It lives as long as the process,
+#: exactly like the ways below.
+_GEHEIMNIS: Final = secrets.token_bytes(32)
+
+#: Address → its way, for addresses resolved by `/play`; and key → way, for the
+#: links inside playlists. Both bounded: a list has thousands of links, but they
+#: all share the way of the list.
+_ERLAUBT: OrderedDict[str, Way] = OrderedDict()
+_WEGE: OrderedDict[str, Way] = OrderedDict()
+_HOECHSTENS: Final = 2048
+
+#: A playlist is a few kilobytes; a long film has a few hundred. Whatever is
+#: larger is no playlist, and it would be read into memory whole.
+LISTE_HOECHSTENS: Final = 8 * 1024 * 1024
+
 _SPERRE = threading.Lock()
 
 _IST_LISTE = re.compile(r"mpegurl|x-mpegURL|vnd\.apple", re.I)
@@ -119,44 +155,75 @@ def _local(address: str) -> str | None:
 
 
 def allow(address: str, headers: dict[str, str] | None, via: str | None = None) -> None:
-    """Clear a resolved address for the relay — and remember its way out."""
-    host = urlsplit(address).netloc
-    if not host:
+    """Note how a resolved address is fetched."""
+    if not urlsplit(address).netloc:
         return
+    way = Way(dict(headers or {}), via)
     with _SPERRE:
-        _ERLAUBT[host] = dict(headers or {})
-        if via:
-            _WEG[host] = via
-        else:
-            _WEG.pop(host, None)
+        for table, key in ((_ERLAUBT, address), (_WEGE, way.key)):
+            table[key] = way
+            table.move_to_end(key)
+            while len(table) > _HOECHSTENS:
+                table.popitem(last=False)
+
+
+def way_for(address: str) -> Way:
+    with _SPERRE:
+        return _ERLAUBT.get(address, Way())
+
+
+def way_by_key(key: str) -> Way | None:
+    """The way of a playlist link — used, so it moves to the end of the queue."""
+    with _SPERRE:
+        way = _WEGE.get(key)
+        if way is not None:
+            _WEGE.move_to_end(key)
+        return way
 
 
 def via_for(address: str) -> str | None:
-    with _SPERRE:
-        return _WEG.get(urlsplit(address).netloc)
+    return way_for(address).via
 
 
-def _proxies(address: str) -> dict[str, str] | None:
-    via = via_for(address)
+def _proxies(via: str | None) -> dict[str, str] | None:
     return {"http": via, "https": via} if via else None
 
 
 def is_allowed(address: str) -> bool:
     with _SPERRE:
-        return urlsplit(address).netloc in _ERLAUBT
+        return address in _ERLAUBT
 
 
 def headers_for(address: str) -> dict[str, str]:
-    with _SPERRE:
-        return dict(_ERLAUBT.get(urlsplit(address).netloc, {}))
+    return dict(way_for(address).headers)
 
 
-def own_address(address: str, base: str, origin: dict[str, str] | None = None) -> str:
+#: What a signature covers — an address with another source or another way would
+#: be a different request.
+_UNTERSCHRIEBEN: Final = ("address", "portal", "source", "buffer", "way")
+
+
+def signature(values: dict[str, str]) -> str:
+    text = "\n".join(quote(values.get(name, ""), safe="") for name in _UNTERSCHRIEBEN)
+    return hmac.new(_GEHEIMNIS, text.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def is_ours(sig: str, values: dict[str, str]) -> bool:
+    """Whether this process issued exactly this relay address."""
+    return hmac.compare_digest(sig.encode(), signature(values).encode())
+
+
+def own_address(
+    address: str, base: str, origin: dict[str, str] | None = None, way: Way | None = None
+) -> str:
     """The address under which the television fetches this stream.
 
     ``origin`` (portal and source) is passed along only where the address can
     expire — with a proxy inside the container. That lets ``/stream`` resolve
     anew instead of knocking on a dead door.
+
+    **No expiry in it.** A live list is fetched again every few seconds, and a
+    link that looks different each time is a new segment to the player.
 
     **Path and parameters are English**, like the whole HTTP surface. They were
     not for one run during the rebuild on 10.09.2026 — `/play` kept returning
@@ -164,14 +231,92 @@ def own_address(address: str, base: str, origin: dict[str, str] | None = None) -
     **404**. On the server everything was green: the address is built here, and
     here nobody had followed through.
     """
-    parts = [f"address={quote(address, safe='')}"]
-    for name, value in (origin or {}).items():
-        if value:
-            parts.append(f"{name}={quote(value, safe='')}")
-    return f"{base}/stream?" + "&".join(parts)
+    values = {"address": address, **{k: v for k, v in (origin or {}).items() if v}}
+    values["way"] = (way or way_for(address)).key
+    values["sig"] = signature(values)
+    return f"{base}/stream?" + "&".join(f"{k}={quote(v, safe='')}" for k, v in values.items())
 
 
-def rewrite(text: str, address: str, base: str) -> str:
+# ── Nothing from outside leads inside ────────────────────────────────────────
+
+
+class LeadsInsideError(Exception):
+    """A public host pointed at an address in the home network."""
+
+
+#: Host → (private?, valid until). A list has a thousand segments on one host.
+_INNEN: dict[str, tuple[bool, float]] = {}
+_INNEN_S: Final = 60.0
+
+
+def _literal(host: str) -> bool | None:
+    try:
+        ip = ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return None
+    mapped = getattr(ip, "ipv4_mapped", None)
+    return not (mapped or ip).is_global
+
+
+def is_inside(address: str, via: str | None = None) -> bool:
+    """Whether an address lies in the home network, the container or this machine.
+
+    With a way out (`via`) the name is resolved over there, not here; then only
+    a literal IP address can be judged. A name nobody can resolve is not inside
+    — the request fails by itself.
+
+    A host that changes its DNS answer between this check and the request still
+    slips through. Closing that would mean connecting to the checked IP by hand,
+    certificate check included.
+    """
+    host = (urlsplit(address).hostname or "").rstrip(".").casefold()
+    if not host:
+        return False
+    literal = _literal(host)
+    if literal is not None:
+        return literal
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    if via:
+        return False
+    now = time.time()
+    with _SPERRE:
+        known = _INNEN.get(host)
+    if known and known[1] > now:
+        return known[0]
+    try:
+        found = {str(entry[4][0]) for entry in socket.getaddrinfo(host, None)}
+    except (OSError, UnicodeError):
+        return False
+    inside = any(_literal(ip) for ip in found)
+    with _SPERRE:
+        if len(_INNEN) > _HOECHSTENS:
+            _INNEN.clear()
+        _INNEN[host] = (inside, now + _INNEN_S)
+    return inside
+
+
+def leads_inside(from_: str, to: str, via: str | None = None) -> bool:
+    """**The step from outside to inside is refused, not the inside itself.** A
+    portal in the home network is something the admin set up; a public host
+    that names an address in here is not."""
+    return is_inside(to, via) and not is_inside(from_, via)
+
+
+def guard(via: str | None = None) -> dict[str, Callable[..., None]]:
+    """`hooks=` for `requests`: look at every redirect before it is followed."""
+
+    def check(answer: requests.Response, *_: Any, **__: Any) -> None:
+        if answer.is_redirect:
+            target = urljoin(answer.url, answer.headers["location"])
+            if leads_inside(answer.url, target, via):
+                answer.close()
+                raise LeadsInsideError(urlsplit(target).hostname)
+
+    return {"response": check}
+
+
+def rewrite(text: str, address: str, base: str, way: Way | None = None) -> str:
     """Bend every link in a playlist onto the relay.
 
     **Without this the relay is worth nothing.** Many playlists point at their
@@ -180,6 +325,7 @@ def rewrite(text: str, address: str, base: str) -> str:
     against the **server** — which does not know the path. Without rewriting,
     the list would arrive and not a single segment.
     """
+    way = way or way_for(address)
     parts = urlsplit(address)
     root = urlunsplit((parts.scheme, parts.netloc, "", "", ""))
     folder = root + parts.path.rsplit("/", 1)[0] + "/"
@@ -194,8 +340,10 @@ def rewrite(text: str, address: str, base: str) -> str:
             target = root + link
         else:
             target = folder + link
-        allow(target, headers_for(address), via_for(address))
-        return own_address(target, base)
+        # A list read from memory was put together by an extension, not by a host.
+        if not is_local(address) and leads_inside(address, target, way.via):
+            raise LeadsInsideError(urlsplit(target).hostname)
+        return own_address(target, base, way=way)
 
     rows = []
     for line in text.splitlines():
@@ -209,7 +357,7 @@ def rewrite(text: str, address: str, base: str) -> str:
     return "\n".join(rows) + "\n"
 
 
-def head_only(address: str) -> tuple[int, dict[str, str]]:
+def head_only(address: str, way: Way | None = None) -> tuple[int, dict[str, str]]:
     """What a HEAD request has to answer — length, kind, and whether seeking is allowed.
 
     **Why this function exists** (measured 29.08.): `/stream` only knew GET, and
@@ -223,13 +371,15 @@ def head_only(address: str) -> tuple[int, dict[str, str]]:
     """
     if _local(address) is not None:
         return 200, {"Content-Type": "application/vnd.apple.mpegurl"}
-    head = headers_for(address)
+    way = way or way_for(address)
+    head = dict(way.headers)
     answer = requests.head(
         address,
         headers=head,
         timeout=_geduld(address),
         allow_redirects=True,
-        proxies=_proxies(address),
+        proxies=_proxies(way.via),
+        hooks=guard(way.via),
     )
     if answer.status_code < 400:
         back = {name: value for name, value in answer.headers.items() if name.lower() in _ZURUECK}
@@ -240,7 +390,8 @@ def head_only(address: str) -> tuple[int, dict[str, str]]:
         headers=dict(head, Range="bytes=0-0"),
         stream=True,
         timeout=_geduld(address),
-        proxies=_proxies(address),
+        proxies=_proxies(way.via),
+        hooks=guard(way.via),
     )
     back = {name: value for name, value in answer.headers.items() if name.lower() in _ZURUECK}
     range_ = back.pop("Content-Range", None) or back.pop("content-range", None)
@@ -269,8 +420,21 @@ def _geduld(address: str) -> int:
     return _GEDULD_HIER if here else _GEDULD_DRAUSSEN
 
 
+def _list_text(answer: requests.Response) -> str:
+    """The playlist's text — up to a limit, see `LISTE_HOECHSTENS`."""
+    raw = bytearray()
+    try:
+        for chunk in answer.iter_content(chunk_size=64 * 1024):
+            raw += chunk
+            if len(raw) > LISTE_HOECHSTENS:
+                raise ValueError("playlist too large")
+    finally:
+        answer.close()
+    return raw.decode(answer.encoding or "utf-8", errors="replace")
+
+
 def fetch(
-    address: str, range_: str | None, base: str
+    address: str, range_: str | None, base: str, way: Way | None = None
 ) -> tuple[int, dict[str, str], bytes | Iterator[bytes], bool]:
     """Fetch the stream and pass it on.
 
@@ -279,17 +443,23 @@ def fetch(
     player's patience is strained; `Range` travels in both directions, otherwise
     seeking would be impossible.
     """
+    way = way or way_for(address)
     local = _local(address)
     if local is not None:
-        text = rewrite(local, address, base)
+        text = rewrite(local, address, base, way)
         return 200, {"Content-Type": "application/vnd.apple.mpegurl"}, text.encode("utf-8"), True
 
-    head = headers_for(address)
+    head = dict(way.headers)
     if range_:
         head["Range"] = range_
 
     answer = requests.get(
-        address, headers=head, stream=True, timeout=_geduld(address), proxies=_proxies(address)
+        address,
+        headers=head,
+        stream=True,
+        timeout=_geduld(address),
+        proxies=_proxies(way.via),
+        hooks=guard(way.via),
     )
     back = {name: value for name, value in answer.headers.items() if name.lower() in _ZURUECK}
 
@@ -300,8 +470,7 @@ def fetch(
     if _IST_LISTE.search(answer.headers.get("Content-Type", "")) or _IST_LISTE_PFAD.search(
         urlsplit(address).path
     ):
-        text = rewrite(answer.text, address, base)
-        answer.close()
+        text = rewrite(_list_text(answer), address, base, way)
         back.pop("Content-Length", None)
         return answer.status_code, back, text.encode("utf-8"), True
 

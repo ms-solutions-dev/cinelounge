@@ -87,6 +87,12 @@ KNOWN_WANTS: Final = ("portals",)
 #: Die Drossel je Herkunft: drei in der Stunde, zehn am Tag (8.8).
 LIMITS: Final = ((3, 3600.0), (10, 24 * 3600.0))
 
+#: Beim Einlösen zählen nur Fehlgriffe (AP97, 25.12.2026). Weiter als oben, weil
+#: ein sechsstelliger Code vom Fernseher abgetippt wird und dabei Tippfehler
+#: normal sind; durchprobieren lässt er sich mit zehn Griffen je zehn Minuten
+#: trotzdem nicht.
+REDEEM_LIMITS: Final = ((10, 600.0), (50, 24 * 3600.0))
+
 _FARBE: Final = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
@@ -116,10 +122,16 @@ class Throttle:
     def __init__(self, store: Store) -> None:
         self.store = store
 
-    def check(self, scope: str, origin: str, code: str) -> None:
+    def check(
+        self,
+        scope: str,
+        origin: str,
+        code: str,
+        limits: tuple[tuple[int, float], ...] = LIMITS,
+    ) -> None:
         now = time.time()
         with self.store.connect() as v:
-            for limit, window in LIMITS:
+            for limit, window in limits:
                 rows = v.execute(
                     "SELECT at FROM throttle WHERE scope = ? AND origin = ? AND at > ? ORDER BY at",
                     (scope, origin, now - window),

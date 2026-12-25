@@ -80,8 +80,8 @@ struct LiveLockPathsTests {
     /// The callbacks live in `MainView`; what is checked is therefore the wiring.
     @Test("TV favorites: visible as in the Live section, play only through the channel question")
     func favoritesWiredUp() throws {
-        let text = SourceText.strippingCommentLines(try SourceText.read("MainView.swift", in: .features))
-        let area = try #require(text.range(of: "private var favoritesArea: some View"))
+        let text = SourceText.strippingCommentLines(try SourceText.readType("MainView", in: .features))
+        let area = try #require(text.range(of: "var favoritesArea: some View"))
         let rest = text[area.upperBound...]
         let load = try #require(rest.range(of: "loadChannels: {"))
         let following = try #require(rest.range(of: "loadVOD:"))

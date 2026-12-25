@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import Core
+@testable import MediaContainers
 
 /// **The MKV startup after AP72** (2026-10-11): Piece 1 is created as soon as the player fetches piece 0,
 /// and the seek table arrives in its own size instead of 4 MB.

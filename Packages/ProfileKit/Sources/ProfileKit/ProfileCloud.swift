@@ -288,7 +288,8 @@ public final class ProfileCloud {
     @discardableResult
     public func upload(_ profile: Profile, now: Date = Date(), onlyNew: Bool = false) -> Int {
         guard let zone = zone(forItem: profile.identifier) else { return 0 }
-        let state = StillLedger.read(from: store, forItem: profile.identifier.rawValue).state
+        let stillLedger = StillLedger.read(from: store, forItem: profile.identifier.rawValue)
+        let state = stillLedger.state
         var shouldHave =
             ProfileMapping.wordings(forItem: profile, now: now)
             + StillMapping.wordings(forItem: state, now: now)
@@ -321,6 +322,11 @@ public final class ProfileCloud {
         let written = syncMirror(
             zone, to: shouldHave, now: now, onlyNew: onlyNew,
             cleans: channelLists == nil ? Self.ownTypes : Self.allTypes)
+        // **Now it is in the mirror, so it leaves the outbox** (AP97) — only what was read above;
+        // whatever playback booked since then stays for ``download(_:)`` and the next pass.
+        StillLedger.change(in: store, forItem: profile.identifier.rawValue) {
+            $0.acknowledge(stillLedger.journal)
+        }
         // **The PIN not via ``syncMirror(_:to:now:onlyNew:cleans:)``** — there
         // the local state would win as soon as it differs from the mirror, even if
         // the mirror carries the younger one. The PIN has its own time, and that decides.
@@ -542,12 +548,12 @@ public final class ProfileCloud {
         }
 
         let fromCloud = StillMapping.state(from: wordings)
-        var stillLedger = StillLedger.read(from: store, forItem: identifier.rawValue)
-        if stillLedger.state != fromCloud {
-            stillLedger.adopt(fromCloud)
-            stillLedger.write(in: store, forItem: identifier.rawValue)
-            changed = true
+        let stateChanged = StillLedger.change(in: store, forItem: identifier.rawValue) { ledger in
+            let previous = ledger.state
+            ledger.adopt(fromCloud)
+            return ledger.state != previous
         }
+        if stateChanged { changed = true }
         return changed
     }
 
@@ -934,9 +940,9 @@ public final class ProfileCloud {
         }
         let top = StillMapping.state(from: wordings)
         guard top != StateRecording() else { return }
-        let here = StillLedger.read(from: store, forItem: remains.rawValue)
-        StillLedger(state: ProfileMove.merge(here.state, using: top), journal: here.journal)
-            .write(in: store, forItem: remains.rawValue)
+        StillLedger.change(in: store, forItem: remains.rawValue) {
+            $0 = StillLedger(state: ProfileMove.merge($0.state, using: top), journal: $0.journal)
+        }
     }
 
     /// Where ``StartChoice`` lives — for the move of a migrated ID. `nil` leaves it

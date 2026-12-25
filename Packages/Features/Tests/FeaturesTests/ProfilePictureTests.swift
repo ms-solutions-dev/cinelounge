@@ -114,7 +114,7 @@ struct ProfilePictureTests {
     func intoLedger() throws {
         let bucket = InMemoryStore()
         let model = ProfileModel(
-            keychain: SecureStore(service: "probe.\(UUID().uuidString)"), store: bucket)
+            keychain: InMemoryStore(), store: bucket)
 
         let identifier = try #require(
             model.create(name: "Oma", color: .moss, kind: .adult, avatar: "strick-oma"))

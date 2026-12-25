@@ -17,6 +17,7 @@ public struct RemoteImage: View {
     private let alignment: Alignment
     private let placeholder: String?
     private let onColorFound: (@MainActor (Double, Double) -> Void)?
+    private let onLoaded: (@MainActor () -> Void)?
 
     @State private var image: CGImage?
     @ScaledMetric private var scaleProbe: CGFloat = 1
@@ -47,6 +48,8 @@ public struct RemoteImage: View {
     ///     empty area says something wrong — a person circle without a face otherwise looks like
     ///     an error and not like a missing photo.
     ///   - farbeGefunden: called as soon as it is determined
+    ///   - onLoaded: called when the image stands — for a fallback that must stay until then and
+    ///     vanish afterwards (the initials under a club crest, AP96).
     public init(
         source: URL?,
         longestEdge: CGFloat,
@@ -54,8 +57,10 @@ public struct RemoteImage: View {
         isFilling: Bool = true,
         alignment: Alignment = .center,
         placeholder: String? = nil,
-        onColorFound: (@MainActor (Double, Double) -> Void)? = nil
+        onColorFound: (@MainActor (Double, Double) -> Void)? = nil,
+        onLoaded: (@MainActor () -> Void)? = nil
     ) {
+        self.onLoaded = onLoaded
         self.source = source
         self.longestEdge = longestEdge
         self.withColor = withColor
@@ -115,6 +120,7 @@ public struct RemoteImage: View {
                     let result = await ImageLoader.shared.load(source, pixels: points, withColor: withColor)
                 else { return }
                 image = result.image
+                onLoaded?()
                 if let color = result.color {
                     onColorFound?(color.hue, color.saturation)
                 }

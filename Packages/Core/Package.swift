@@ -12,7 +12,9 @@ let package = Package(
     // (`Phone/`). Without that line SwiftPM rejects it there.
     platforms: [.tvOS(.v18), .iOS(.v18), .macOS(.v15)],
     products: [
-        .library(name: "Core", targets: ["Core"])
+        .library(name: "Core", targets: ["Core"]),
+        .library(name: "MediaContainers", targets: ["MediaContainers"]),
+        .library(name: "Sport", targets: ["Sport"]),
     ],
     // Since 2026-09-17 the foundation lives in `Grundstock` (certificate, Keychain,
     // diagnostics, crash watch, color board) and also carries the reading app. `Core`
@@ -44,12 +46,15 @@ let package = Package(
         .target(
             name: "Core",
             dependencies: [
-                .product(name: "Grundstock", package: "grundstock"), "MP2Synthesis", "DCADec",
-                "WordingKit",
+                .product(name: "Grundstock", package: "grundstock"), "WordingKit",
             ]),
+        // **The media containers** (AP97, M8): reading, repackaging, and the decoders. Its own
+        // module, so that a change to a setting does not recompile 17,000 lines of container code.
+        .target(name: "MediaContainers", dependencies: ["Core", "MP2Synthesis", "DCADec"]),
+        .target(name: "Sport", dependencies: ["Core"]),
         .testTarget(
             name: "CoreTests",
-            dependencies: ["Core", "SourceProbe"],
+            dependencies: ["Core", "MediaContainers", "Sport", "SourceProbe"],
             resources: [.copy("Fixtures")]
         ),
     ]

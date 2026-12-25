@@ -1,5 +1,6 @@
 import Core
 import Foundation
+import Sport
 
 /// All stored channel lists as **one** collection.
 ///
@@ -500,8 +501,41 @@ public actor LiveLibrary {
     /// file never comes into working memory as a whole.
     ///
     /// - Returns: How many programs were stored.
+    ///
+    /// **One flight at a time** (Gegenprüfung MUSS-1): the sidebar's sync and the schedule's
+    /// self-refresh used to start two downloads of 75 MiB side by side. A second caller now
+    /// waits for the running one. **Cancelling stops it**: a channel that starts playing
+    /// cancels the caller's task, and the sync ends early — without clearing the result store,
+    /// without the fixtures (``guideSyncBody()``).
     @discardableResult
     public func syncGuide() async -> Int {
+        let flight: Task<Int, Never>
+        if let running = guideFlight {
+            flight = running
+        } else {
+            flight = Task { await self.guideSyncBody() }
+            guideFlight = flight
+            guideFlightNumber += 1
+        }
+        let number = guideFlightNumber
+        let result = await withTaskCancellationHandler {
+            await flight.value
+        } onCancel: {
+            flight.cancel()
+        }
+        if number == guideFlightNumber { guideFlight = nil }
+        return result
+    }
+
+    /// The running guide sync — ``syncGuide()`` lets every further caller wait for it.
+    private var guideFlight: Task<Int, Never>?
+    private var guideFlightNumber = 0
+
+    /// The stamp of the last sync that nobody answered — the self-refresh pauses after it
+    /// (``Flows/SportsSchedule/retryPause``, Gegenprüfung SOLL-3).
+    static let guideFailureStamp = "guide.fehlversuch"
+
+    private func guideSyncBody() async -> Int {
         // **Whether a query was made, and whether anyone answered.** Without these counters
         // "nothing read" could be told apart neither from "nothing to read" nor from "nobody
         // answered": A pure M3U list falls through at the very beginning
@@ -511,6 +545,8 @@ public actor LiveLibrary {
         var tally = GuideTally()
 
         for playlist in await store.enabledPlaylists {
+            // A channel started playing — the provider's only connection belongs to it now.
+            if Task.isCancelled { break }
             guard case .xtream(let server, let username) = playlist.kind else { continue }
             // **A list without a stored access is something other than no source
             // at all.** Both fell through the same `continue`, and the message below
@@ -565,6 +601,7 @@ public actor LiveLibrary {
             // side by side. On a queue of its own, waiting is
             // allowed; there it costs a thread and no guarantee.
             let cache = self.cache
+            if Task.isCancelled { break }
             let counted: Int = await withCheckedContinuation { continuation in
                 DispatchQueue.global(qos: .utility).async {
                     var written = 0
@@ -585,6 +622,18 @@ public actor LiveLibrary {
             tally.read += counted
         }
 
+        // **Cancelled: stop here** (Gegenprüfung MUSS-1) — no clearing, no fixtures, no board.
+        // What was read stays in the stock; the next sync completes it.
+        if Task.isCancelled {
+            Diagnostics.network.notice("Program guide sync cancelled — a channel is playing")
+            return await cache.programmeCount()
+        }
+        // **Nobody answered: note the attempt** (Gegenprüfung SOLL-3) — the self-refresh pauses
+        // after it instead of starting anew on every entry into the section.
+        if tally.attempted > 0 && tally.answered == 0 {
+            await cache.setNote(String(Int(Date().timeIntervalSince1970)), forItem: Self.guideFailureStamp)
+        }
+
         await cache.pruneProgrammes()
         // What is counted is what REALLY lies in the database, not what the
         // parser read: On the device the measurement reported "61,026 in
@@ -602,8 +651,13 @@ public actor LiveLibrary {
         // neither number. The viewer pressed a button here
         // and expects a fresh answer; it costs 3.4 s once at
         // device size and happens at most as often as someone presses.
-        await calculator.clear()
-        await cache.clearSchedules()
+        //
+        // **Only when something was read** (Gegenprüfung SOLL-3): a sync that nobody answered
+        // changed nothing, and clearing made the list compute anew for the same stock.
+        if tally.read > 0 {
+            await calculator.clear()
+            await cache.clearSchedules()
+        }
         // The wording is produced as a pure function and outside the main thread —
         // there it is testable, in the block below it never was.
         let report = Self.guideReport(tally: tally, stored: stored)
@@ -721,11 +775,16 @@ public actor LiveLibrary {
         /// (``Core/SportWindow/lookahead``); the fixtures reaching further
         /// stay in the stock anyway, because the channel board learns from them.
         public let fixturesNewest: Date?
+        /// When a sync last found nobody answering — the self-refresh pauses after it
+        /// (Gegenprüfung SOLL-3).
+        public let lastFailedAttempt: Date?
 
         public init(
             broadcasts: Int, inWindow: Int, oldest: Date?, newest: Date?,
-            lastFetched: Date?, fixtures: Int = 0, fixturesNewest: Date? = nil
+            lastFetched: Date?, fixtures: Int = 0, fixturesNewest: Date? = nil,
+            lastFailedAttempt: Date? = nil
         ) {
+            self.lastFailedAttempt = lastFailedAttempt
             self.broadcasts = broadcasts
             self.inWindow = inWindow
             self.oldest = oldest
@@ -742,6 +801,7 @@ public actor LiveLibrary {
         let span = await cache.programSpan()
         let fixtures = await cache.fixtureSpan()
         let stamp = await cache.note(Self.guideStamp).flatMap(Double.init)
+        let failure = await cache.note(Self.guideFailureStamp).flatMap(Double.init)
         return DownloadsState(
             broadcasts: span.count,
             inWindow: await cache.programCount(from: start, to: end),
@@ -749,7 +809,8 @@ public actor LiveLibrary {
             newest: span.newest,
             lastFetched: stamp.map { Date(timeIntervalSince1970: $0) },
             fixtures: fixtures.count,
-            fixturesNewest: fixtures.newest
+            fixturesNewest: fixtures.newest,
+            lastFailedAttempt: failure.map { Date(timeIntervalSince1970: $0) }
         )
     }
 
@@ -1095,6 +1156,13 @@ public actor LiveLibrary {
         await calculator.clear()
         await cache.clearSchedules()
 
+        // **The crests with the fixtures, not when the card is drawn** (AP96) — the section
+        // opens without a network, and so do its cards. Rationale at ``SportCrestStore``.
+        // **Behind the broadcast plan** (Gegenprüfung SOLL-5): a few hundred images over a thin
+        // line must not hold up the plan, which decides the channels.
+        let crests = result.fixtures.flatMap { [$0.homeCrest, $0.awayCrest] }.compactMap { $0 }
+        let newCrests = await SportCrestStore.shared.fetchMissing(crests)
+
         // **What is counted is what lies in the database.** Here stood the number
         // of what was fetched, and next to it the comment that this is exactly the
         // mix-up of 2026-08-16. Since E6 the counter exists that it
@@ -1113,7 +1181,7 @@ public actor LiveLibrary {
         let scheduleChannels = Set(storedSlots.flatMap(\.channels)).count
         await MainActor.run {
             Diagnostics.probe(
-                "Fixture sync: \(stored) fixtures in the cache · \(report)",
+                "Fixture sync: \(stored) fixtures in the cache · \(newCrests) new crests · \(report)",
                 verdict: counter.isFault ? .problem : .plain)
             Diagnostics.probe(
                 "Broadcast schedule: \(scheduleCount) broadcasts on \(scheduleChannels) channels",

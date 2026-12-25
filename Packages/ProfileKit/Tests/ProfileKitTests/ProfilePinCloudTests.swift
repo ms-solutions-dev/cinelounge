@@ -77,7 +77,7 @@ struct ProfilePinCloudTests {
         #expect(set("4711", to: tv, now: early) == .isSet)
         await run(tv)
 
-        let keychain = SecureStore(service: "probe.\(UUID().uuidString)")
+        let keychain = InMemoryStore()
         defer { ProfilePIN(store: keychain, forItem: person.identifier).forget() }
         let phone = device("telefon", sharedStore: keychain)
         await run(phone)

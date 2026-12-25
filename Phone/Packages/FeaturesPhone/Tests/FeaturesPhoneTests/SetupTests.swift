@@ -20,7 +20,7 @@ struct SetupTests {
     private static func state() -> SetupState {
         let name = "probe.\(UUID().uuidString)"
         return SetupState(
-            keychain: SecureStore(service: name),
+            keychain: InMemoryStore(),
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
             store: UserDefaults(suiteName: name) ?? .standard,
             ledgerStore: InMemoryStore())
@@ -239,7 +239,7 @@ struct SetupTests {
     @MainActor
     func jellyfinFillsTheAccountList() throws {
         let name = "probe.\(UUID().uuidString)"
-        let keychain = SecureStore(service: name)
+        let keychain = InMemoryStore()
         let state = SetupState(
             keychain: keychain,
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
@@ -355,7 +355,7 @@ struct BridgeAddressTests {
     static func state() -> SetupState {
         let name = "probe.\(UUID().uuidString)"
         return SetupState(
-            keychain: SecureStore(service: name),
+            keychain: InMemoryStore(),
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
             store: UserDefaults(suiteName: name) ?? .standard,
             ledgerStore: InMemoryStore())
@@ -371,7 +371,7 @@ struct BridgeAddressTests {
     @Test("What a handoff writes to the Keychain, the setup reads")
     func readsWhatTheHandoffWrites() {
         let name = "probe.\(UUID().uuidString)"
-        let keychainStore = SecureStore(service: name)
+        let keychainStore = InMemoryStore()
         let state = SetupState(
             keychain: keychainStore,
             listen: PlaylistStore(store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
@@ -389,7 +389,7 @@ struct BridgeAddressTests {
     @Test("The old store is adopted once")
     func adoptsOldAddress() {
         let name = "probe.\(UUID().uuidString)"
-        let keychainStore = SecureStore(service: name)
+        let keychainStore = InMemoryStore()
         let store = UserDefaults(suiteName: name) ?? .standard
         store.set("http://bridge.example:9000", forKey: "setup.portalBridge")
         let state = SetupState(
@@ -456,7 +456,7 @@ struct ServerDiscoveryTests {
         let name = "probe.\(UUID().uuidString)"
         return SourceFormModel(
             state: SetupState(
-                keychain: SecureStore(service: name),
+                keychain: InMemoryStore(),
                 listen: PlaylistStore(
                     store: InMemoryStore(), secrets: InMemoryStore(), ledger: InMemoryStore()),
                 store: UserDefaults(suiteName: name) ?? .standard,

@@ -201,7 +201,7 @@ struct LiveShelfTests {
 
     @Test("The TV's Live shelf reads the channel history, not LiveMemory")
     func shelfReadsHistory() throws {
-        let text = SourceText.strippingCommentLines(try SourceText.read("MainView.swift", in: .features))
+        let text = SourceText.strippingCommentLines(try SourceText.read("ShellModels.swift", in: .features))
         let shelf = try #require(text.range(of: "nonisolated static func liveShelf("))
         let bodyContent = text[shelf.upperBound...].prefix(2500)
         #expect(bodyContent.contains("ChannelHistory().names"))

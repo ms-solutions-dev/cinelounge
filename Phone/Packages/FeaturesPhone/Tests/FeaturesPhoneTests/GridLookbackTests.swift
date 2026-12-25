@@ -2,6 +2,7 @@ import Core
 import Foundation
 import PlaylistKit
 import SourceProbe
+import Sport
 import Testing
 
 @testable import FeaturesPhone

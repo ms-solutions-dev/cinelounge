@@ -2,6 +2,7 @@ import AVFoundation
 import Core
 import CoreMedia
 import Foundation
+import MediaContainers
 import Testing
 
 @testable import Playback

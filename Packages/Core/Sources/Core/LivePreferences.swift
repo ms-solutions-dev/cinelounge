@@ -170,7 +170,7 @@ public struct LivePreferences: Sendable, Equatable {
     static let orderKey = "live.groupOrder"
     /// Where until 2026-09-26 the phone stored its sports filters — **now only for the
     /// one-time migration** into ``SportFilterSettings`` (AP58 R5, finding L4).
-    static let sportsKey = "live.hiddenSports"
+    package static let sportsKey = "live.hiddenSports"
 
     public static func load(from store: any KeyValueStore) -> LivePreferences {
         let shows = (try? store.value(for: adultKey)) == "1"
