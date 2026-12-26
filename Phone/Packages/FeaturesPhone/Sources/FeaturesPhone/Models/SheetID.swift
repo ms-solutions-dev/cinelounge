@@ -45,7 +45,7 @@ public enum SheetID: String, CaseIterable, Sendable, Identifiable {
 
     // Detail page
     case ratings = "bewertungen", cast = "besetzung", filmography = "laufbahn", episodeMenu = "folgenmenue",
-        before = "davor", season = "staffel"
+        before = "davor", season = "staffel", watched = "gesehen"
 
     /// What the film database knows about a title you **do not** have.
     ///
@@ -85,7 +85,7 @@ public enum SheetID: String, CaseIterable, Sendable, Identifiable {
         // **The season selection is as tall as the register and for the same reason.** Twelve
         // seasons are twelve rows; a sheet that shows half of them replaces the scrolling of the
         // chip row with scrolling in the sheet and would have gained nothing.
-        case .season: 0.63
+        case .season, .watched: 0.63
         // **As tall as the register.** Poster, attributes, synopsis and cast one below the other
         // are not a menu with four rows; a flatter sheet would show the synopsis cut off, and
         // that is the reason you open it.

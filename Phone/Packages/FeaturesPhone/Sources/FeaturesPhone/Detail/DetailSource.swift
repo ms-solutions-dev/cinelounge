@@ -17,6 +17,15 @@ public protocol DetailSource: Sendable {
     /// Sets or undoes the watched mark.
     func set(seen: Bool, forItem identifier: String) async throws
 
+    /// The same for a season or a whole series —
+    /// ``Core/ContentSource/setPlayed(_:forEpisodes:of:container:)``.
+    func set(
+        seen: Bool, forEpisodes episodes: [String], of series: String, container: String?
+    ) async throws
+
+    /// What the main button of a series does now, after marks have changed.
+    func next(ofSeries identifier: String) async -> TileContent?
+
     /// Sets or undoes the favorite mark.
     func set(favorite: Bool, forItem identifier: String) async throws
 
@@ -44,6 +53,12 @@ extension DetailSource {
     /// decision E5 and not a gap. Without these defaults every such source would have to
     /// carry two empty bodies along.
     public func set(seen: Bool, forItem identifier: String) async throws {}
+    public func set(
+        seen: Bool, forEpisodes episodes: [String], of series: String, container: String?
+    ) async throws {
+        for episode in episodes { try await set(seen: seen, forItem: episode) }
+    }
+    public func next(ofSeries identifier: String) async -> TileContent? { nil }
     public func set(favorite: Bool, forItem identifier: String) async throws {}
     public func previewURL(zu identifier: String) async throws -> URL? { nil }
     public func removeFromContinueWatching(_ identifier: String) async throws {
@@ -74,7 +89,7 @@ public struct DetailContent: Sendable, Equatable {
     public let seasons: [Season]
 
     /// What the main button does — the **next** step and not "the title".
-    public let next: TileContent?
+    public internal(set) var next: TileContent?
 
     /// The sources of this title, for the sources sheet.
     public let sources: [SourceInfo]
@@ -137,6 +152,19 @@ public struct DetailContent: Sendable, Equatable {
         self.watchDuration = watchDuration
         self.seen = title.tile.seen
         self.favorite = title.tile.favorite
+    }
+
+    /// The same content with episodes and marks from a fresh answer — ratings, voices and
+    /// portraits that were added afterwards stay.
+    func taking(marksFrom fresh: DetailContent) -> DetailContent {
+        var new = DetailContent(
+            title: title, isSeries: isSeries, seasons: fresh.seasons, next: fresh.next,
+            sources: sources, audioTracks: audioTracks, cast: cast, chapters: chapters,
+            similar: similar, split: split, details: details, trailerFile: trailerFile,
+            watchDuration: fresh.watchDuration)
+        new.seen = fresh.seen
+        new.favorite = favorite
+        return new
     }
 
     /// The same content with externally supplied data added afterwards.
@@ -208,8 +236,16 @@ public struct Season: Sendable, Equatable, Identifiable {
 
     public let episodes: [EpisodeInfo]
 
-    public init(id: Int, name: String? = nil, description: String? = nil, episodes: [EpisodeInfo]) {
+    /// The season's own identifier at the source, where it has one — a server marks it in one
+    /// request instead of episode by episode.
+    public let container: String?
+
+    public init(
+        id: Int, name: String? = nil, description: String? = nil, container: String? = nil,
+        episodes: [EpisodeInfo]
+    ) {
         self.id = id
+        self.container = container
         self.name = name
         self.description = description
         self.episodes = episodes

@@ -182,6 +182,13 @@ public struct FilteredSource: PageSource {
         try await source.setPlayed(isPlayed, for: itemID)
     }
 
+    public func setPlayed(
+        _ isPlayed: Bool, forEpisodes episodes: [String], of series: String,
+        container: String?
+    ) async throws {
+        try await source.setPlayed(isPlayed, forEpisodes: episodes, of: series, container: container)
+    }
+
     public func setFavorite(_ isFavorite: Bool, for itemID: String) async throws {
         try await source.setFavorite(isFavorite, for: itemID)
     }

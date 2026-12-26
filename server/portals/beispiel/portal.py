@@ -60,12 +60,36 @@ from typing import Any, ClassVar
 from cinelounge.core import errors as f
 from cinelounge.core.contract import Entry, Item, Page, Source, Stream
 
-#: Where the sample files live. One host, one path, nothing to scrape.
-BUCKET = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample"
+#: Where the sample files live: the Internet Archive. One host, nothing to scrape.
+#:
+#: Until December 2026 this was Google's sample bucket, which now answers 403.
+ARCHIVE = "https://archive.org/download"
+
+#: Catalogue key → the item at the Archive and the file inside it.
+_FILES: dict[str, tuple[str, str]] = {
+    "BigBuckBunny": ("BigBuckBunny_124", "Content/big_buck_bunny_720p_surround.mp4"),
+    "ElephantsDream": ("ElephantsDream", "ed_1024.mp4"),
+    "Sintel": ("Sintel", "sintel-2048-stereo_512kb.mp4"),
+    "TearsOfSteel": ("Tears-of-Steel", "tears_of_steel_720p.mp4"),
+    "CosmosLaundromat": (
+        "CosmosLaundromatFirstCycle",
+        "Cosmos%20Laundromat%20-%20First%20Cycle%20%281080p%29.mp4",
+    ),
+    "LlamaDrama": ("Caminandes1LlamaDrama", "01_llama_drama_1080p.mp4"),
+    "GranDillama": ("Caminandes2GranDillama", "02_gran_dillama_1080p.mp4"),
+    "Llamigos": ("CaminandesLlamigos", "Caminandes_%20Llamigos-1080p.mp4"),
+}
+
+
+def _video(key: str) -> str:
+    """The address of the file behind a catalogue key."""
+    folder, name = _FILES[key]
+    return f"{ARCHIVE}/{folder}/{name}"
+
 
 #: How many items one page of a listing holds.
 #:
-#: Small on purpose: with six films and a page size of four, `paging` is
+#: Small on purpose: with five films, a series and a page size of four, `paging` is
 #: actually exercised instead of being a capability nobody ever reaches.
 PAGE_SIZE = 4
 
@@ -86,11 +110,7 @@ def _film(
 
 #: The catalogue. In a real portal this is fetched; here it is typed out.
 #:
-#: All of it is Blender Open Movies under CC-BY except the four `ForBigger*`
-#: clips, which are Google's own sample files. The "series" they form below is
-#: **invented** — there is no such show. It exists so that `children()` and the
-#: `seasons` capability have something to return, and saying so here is
-#: cheaper than letting the next reader wonder.
+#: All of it is Blender Open Movies under CC-BY, the series included.
 _FILMS: list[dict[str, Any]] = [
     _film(
         "BigBuckBunny",
@@ -123,23 +143,27 @@ _FILMS: list[dict[str, Any]] = [
         "Live action and computer graphics in the same frame, made to find "
         "out whether that was possible yet.",
     ),
-    _film("ForBiggerFun", "For Bigger Fun", 2013, 1, "A one-minute sample clip."),
-    _film("VolkswagenGTIReview", "Volkswagen GTI Review", 2013, 1, "A one-minute sample clip."),
+    _film(
+        "CosmosLaundromat",
+        "Cosmos Laundromat",
+        2015,
+        12,
+        "A sheep on a desolate island meets a salesman who offers him any life he likes.",
+    ),
 ]
 
-#: The invented series — see the note on `_FILMS`.
+#: The one series, so that `children()` and the `seasons` capability have
+#: something to return.
 _SERIES = {
-    "key": "bigger",
-    "title": "Bigger Things",
+    "key": "caminandes",
+    "title": "Caminandes",
     "year": 2013,
     "kind": "series",
-    "blurb": "Four sample clips, grouped into a season that does not exist, so "
-    "that this example has something with children in it.",
+    "blurb": "Koro the llama wants to get to the other side. Three short films.",
     "episodes": [
-        {"key": "ForBiggerBlazes", "title": "Blazes", "number": 1, "minutes": 1},
-        {"key": "ForBiggerEscapes", "title": "Escapes", "number": 2, "minutes": 1},
-        {"key": "ForBiggerJoyrides", "title": "Joyrides", "number": 3, "minutes": 1},
-        {"key": "ForBiggerMeltdowns", "title": "Meltdowns", "number": 4, "minutes": 1},
+        {"key": "LlamaDrama", "title": "Llama Drama", "number": 1, "minutes": 2},
+        {"key": "GranDillama", "title": "Gran Dillama", "number": 2, "minutes": 2},
+        {"key": "Llamigos", "title": "Llamigos", "number": 3, "minutes": 3},
     ],
 }
 
@@ -154,7 +178,7 @@ def _image(key: str) -> str:
     Real portals almost always have images; declaring `own_images` and then
     returning `None` everywhere makes the console lay out space for nothing.
     """
-    return f"{BUCKET}/images/{key}.jpg"
+    return f"https://archive.org/services/img/{_FILES[key][0]}"
 
 
 def _as_item(film: dict[str, Any]) -> Item:
@@ -184,11 +208,11 @@ def _as_item(film: dict[str, Any]) -> Item:
 def _series_item() -> Item:
     return Item(
         title=_SERIES["title"],
-        address="series/bigger",
+        address="series/caminandes",
         kind="series",
         year=_SERIES["year"],
         description=_SERIES["blurb"],
-        image=_image("ForBiggerBlazes"),
+        image=_image("LlamaDrama"),
         image_source="portal",
         image_wide=True,
         languages=["EN"],
@@ -355,7 +379,7 @@ class Portal:
                 name=beschriftung,
                 # The page a human would open, not the video. A playback
                 # policy may use it as a last way (`PlaybackPolicy.last_resort`).
-                address=f"{BUCKET}/{key}.mp4",
+                address=_video(key),
                 language="EN",
             )
             for stufe, beschriftung in _QUALITIES
@@ -375,7 +399,7 @@ class Portal:
         """
         key = source.id.split(":", 1)[0]
         return Stream(
-            address=f"{BUCKET}/{key}.mp4",
+            address=_video(key),
             kind="file",
             resolved=True,
             resolution="1080p" if source.id.endswith(":1080") else "720p",
@@ -392,12 +416,14 @@ class Portal:
         """Subtitles for a catalogue key, in the shape the app expects.
 
         Three fields, all English-named: `language`, `format`, `address`.
-        Only the films carry them here; the one-minute clips do not, and an
-        empty list says that plainly.
+        The Archive has SRT for one film (the app shows WebVTT only); the
+        others have none, and an empty list says that plainly.
         """
-        if key not in {"BigBuckBunny", "Sintel", "TearsOfSteel", "ElephantsDream"}:
+        if key != "CosmosLaundromat":
             return []
-        return [{"language": "en", "format": "vtt", "address": f"{BUCKET}/{key}.vtt"}]
+        folder = _FILES[key][0]
+        address = f"{ARCHIVE}/{folder}/CosmosLaundromat-FirstCycle1080p.en.srt"
+        return [{"language": "en", "format": "srt", "address": address}]
 
     # ── Finding things ──────────────────────────────────────────────────────
 

@@ -127,6 +127,17 @@ public struct AggregateDetailSource: DetailSource {
         try await responsibleSource(identifier)?.set(seen: seen, forItem: identifier)
     }
 
+    public func set(
+        seen: Bool, forEpisodes episodes: [String], of series: String, container: String?
+    ) async throws {
+        try await responsibleSource(series)?
+            .set(seen: seen, forEpisodes: episodes, of: series, container: container)
+    }
+
+    public func next(ofSeries identifier: String) async -> TileContent? {
+        await responsibleSource(identifier)?.next(ofSeries: identifier)
+    }
+
     public func set(favorite: Bool, forItem identifier: String) async throws {
         try await responsibleSource(identifier)?.set(favorite: favorite, forItem: identifier)
     }

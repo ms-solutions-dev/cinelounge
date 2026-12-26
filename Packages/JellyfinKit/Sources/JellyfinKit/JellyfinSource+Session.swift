@@ -235,6 +235,22 @@ extension JellyfinSource {
         try await mark("PlayedItems", itemID: itemID, on: isPlayed, step: "Watched mark")
     }
 
+    /// **One request for the container** — the server passes the mark on to every episode below.
+    ///
+    /// The lists that hold the episodes are dropped as well: ``mark(_:itemID:on:step:)`` knows
+    /// only the container, and the episode list of a series does not contain its season.
+    public func setPlayed(
+        _ isPlayed: Bool, forEpisodes episodes: [String], of series: String,
+        container: String?
+    ) async throws {
+        guard let container else {
+            for episode in episodes { try await setPlayed(isPlayed, for: episode) }
+            return
+        }
+        try await setPlayed(isPlayed, for: container)
+        for episode in episodes { invalidateCache(containing: episode) }
+    }
+
     /// **Only the position to zero** — `POST /UserItems/{id}/UserData` (Jellyfin 10.9+, verified on
     /// server 12.1). The unwatched mark would have done the same for "Continue Watching",
     /// but would also have touched "watched"; Apple removes only the row on removal.

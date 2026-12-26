@@ -98,6 +98,19 @@ public protocol ContentSource: Sendable {
     /// or in the web UI.
     func setPlayed(_ isPlayed: Bool, for itemID: String) async throws
 
+    /// Sets or clears the watched mark of several episodes — a season or a whole series.
+    ///
+    /// - Parameters:
+    ///   - series: The series they belong to. A source that keeps one mark per title clears
+    ///     the series' own mark as soon as one of its seasons is open again.
+    ///   - container: The season or series that is marked as a whole, `nil` if the source has
+    ///     none. A server that marks a container in one request takes it; every other source
+    ///     goes through the episodes.
+    func setPlayed(
+        _ isPlayed: Bool, forEpisodes episodes: [String], of series: String,
+        container: String?
+    ) async throws
+
     /// Sets or clears the favorite mark.
     func setFavorite(_ isFavorite: Bool, for itemID: String) async throws
 
@@ -260,6 +273,14 @@ extension ContentSource {
 
     public func trailer(for itemID: String) async throws -> MediaItem? { nil }
     public func seriesReference(zu item: MediaItem) async -> String? { nil }
+
+    /// Without its own path: one episode after the other.
+    public func setPlayed(
+        _ isPlayed: Bool, forEpisodes episodes: [String], of series: String,
+        container: String?
+    ) async throws {
+        for episode in episodes { try await setPlayed(isPlayed, for: episode) }
+    }
 
     /// Without its own path: the unwatched mark — with the media server it also resets
     /// the position. Whoever keeps the position itself answers itself.

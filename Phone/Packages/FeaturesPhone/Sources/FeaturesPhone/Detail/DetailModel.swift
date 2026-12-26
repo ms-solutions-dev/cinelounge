@@ -25,7 +25,7 @@ public final class DetailModel {
     }
 
     public private(set) var state: Situation = .isLoading
-    public private(set) var content: DetailContent?
+    public internal(set) var content: DetailContent?
 
     /// Which season is open.
     ///
@@ -123,7 +123,7 @@ public final class DetailModel {
     /// for exactly this title, and the view otherwise knows it only from the content — which
     /// for an episode page carries a different identifier than the page itself.
     private(set) var identifier: String
-    private let source: (any DetailSource)?
+    let source: (any DetailSource)?
     private let external: (any RatingSource)?
     private let people: (any CareerSource)?
 
@@ -316,6 +316,10 @@ public final class DetailModel {
     /// without anyone learning why.
     public func setEnabled(seen: Bool) async {
         guard var state = content, let source else { return }
+        if state.isSeries, let board = watchedSeasons {
+            await setWatched(seen, seasons: Set(board.seasons.map(\.id)))
+            return
+        }
         let previous = state.seen
         state.seen = seen
         content = state
@@ -386,7 +390,13 @@ public final class DetailModel {
                 return
             }
         }
+        await fetchNext()
     }
+
+    /// The running season mark; the next one waits for it — see ``setWatched(_:seasons:)``.
+    @ObservationIgnored var watchedMarking: Task<Void, Never>?
+    /// Whether the last mark from the "What have you watched?" sheet did not reach the source.
+    public internal(set) var watchedMarkFailed = false
 
     /// Sets the mark on the named episodes — **testable outside the model.**
     nonisolated static func withMarks(
@@ -395,6 +405,7 @@ public final class DetailModel {
         let incoming = state.seasons.map { season in
             Season(
                 id: season.id, name: season.name, description: season.description,
+                container: season.container,
                 episodes: season.episodes.map { episode in
                     guard identifiers.contains(episode.id) else { return episode }
                     var changed = episode

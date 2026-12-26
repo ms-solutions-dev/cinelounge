@@ -74,8 +74,11 @@ struct SheetStateTests {
     ///
     /// **Thirty-two since 2026-12-07** — `sportChannels` (AP96, S5): the stations of a match,
     /// with origin and current programme, as on the TV's channel picker.
-    @Test("Thirty-two sheets, each with a reason")
+    ///
+    /// **Thirty-three since 2026-12-25** — `watched` (AP98): the checkmark of a series asks
+    /// for whole seasons instead of marking everything at once, as on the TV.
+    @Test("Thirty-three sheets, each with a reason")
     func count() {
-        #expect(SheetID.allCases.count == 32)
+        #expect(SheetID.allCases.count == 33)
     }
 }

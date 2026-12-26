@@ -25,9 +25,9 @@ public final class DetailModel: ObservableObject {
     }
 
     @Published public private(set) var state: State = .loading
-    @Published public private(set) var item: MediaItem
+    @Published public internal(set) var item: MediaItem
     /// For series the seasons, otherwise empty.
-    @Published public private(set) var seasons: [MediaItem] = []
+    @Published public internal(set) var seasons: [MediaItem] = []
     @Published public private(set) var episodes: [MediaItem] = []
 
     /// Why the episode list is empty.
@@ -94,7 +94,7 @@ public final class DetailModel: ObservableObject {
     /// Read the other way round, the old limit would stand here for one image change.
     public private(set) var streamQuality: StreamQuality = .unlimited
 
-    private let source: any ContentSource
+    let source: any ContentSource
     private let ratings: OMDbClient?
     /// Now only for the German voices — the score has come from MAL since AP68.
     private let anilist: AniListClient?
@@ -123,7 +123,7 @@ public final class DetailModel: ObservableObject {
     }
 
     /// What is left of a list on this page.
-    private func filter(_ title: [MediaItem]) -> [MediaItem] {
+    func filter(_ title: [MediaItem]) -> [MediaItem] {
         title.filter { rule.scope.opens($0) }
     }
 
@@ -454,6 +454,7 @@ public final class DetailModel: ObservableObject {
             // one that is, is stated in ``startingSeason(in:)``.
             if let starting = Self.startingSeason(in: seasons) {
                 await selectSeason(starting)
+                await moveToFirstOpenSeason(from: starting)
             } else {
                 // Series without season structure — then the children
                 // are already the episodes.
@@ -620,7 +621,16 @@ public final class DetailModel: ObservableObject {
         }
         episodes = filter(children)
         episodeGap = children.isEmpty ? .providerHasNone : .none
+        countSelectedSeason()
     }
+
+    /// What of the series is watched, season by season — filled when the window opens, see
+    /// ``loadWatchedSeasons()``.
+    @Published public internal(set) var watchedSeasons: WatchedSeasons?
+    /// Whether the last mark from the window did not reach the source.
+    @Published public internal(set) var watchedMarkFailed = false
+    /// The running mark; the next one waits for it — see ``setWatched(_:seasons:)``.
+    var watchedMarking: Task<Void, Never>?
 
     /// The token of the last season choice — see ``selectSeason(_:)``.
     private var seasonMarker = 0
@@ -702,9 +712,15 @@ public final class DetailModel: ObservableObject {
     /// A series marked as watched changes each of its episodes — and the
     /// Play button hangs on them. Without this it would keep offering the episode that
     /// was the first unwatched one a moment ago.
-    private func reloadEpisodes() async {
-        guard item.kind == .series, let season = selectedSeason else { return }
-        episodes = (try? await source.children(of: season.id)).map { filter($0) } ?? episodes
+    func reloadEpisodes() async {
+        guard item.kind == .series else { return }
+        let container = selectedSeason?.id ?? item.id
+        let fresh = (try? await source.children(of: container)).map { filter($0) }
+        guard (selectedSeason?.id ?? item.id) == container else { return }
+        if let fresh {
+            episodes = selectedSeason == nil ? fresh.filter { $0.kind == .episode } : fresh
+        }
+        countSelectedSeason()
     }
 
     /// Sets the flag or mark for a single episode.

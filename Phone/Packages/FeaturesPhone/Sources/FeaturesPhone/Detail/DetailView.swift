@@ -470,7 +470,7 @@ public struct DetailView: View {
                 trailer: model.trailer,
                 hasSourceChoice: !content.sources.isEmpty,
                 downloadState: downloadState(model.identifier),
-                toggleWatched: { Task { await model.setEnabled(seen: !content.seen) } },
+                toggleWatched: { toggleWatched(content) },
                 toggleFavorite: { Task { await model.setEnabled(favorite: !content.favorite) } },
                 onDownloadsTap: { submitDownloadRequest(request(forItem: content)) },
                 showTrailer: { Task { await model.fetchTrailer() } },
@@ -738,8 +738,20 @@ public struct DetailView: View {
         case .before:
             before
 
+        case .watched:
+            WatchedSheet(model: model)
+
         default:
             EmptyView()
+        }
+    }
+
+    /// Films and one-season series are marked at once; from two seasons on the sheet asks.
+    private func toggleWatched(_ content: DetailContent) {
+        if model.choosesSeasons {
+            model.sheetState.open(.watched)
+        } else {
+            Task { await model.setEnabled(seen: !content.seen) }
         }
     }
 
@@ -760,7 +772,7 @@ public struct DetailView: View {
                 shareable: Self.shareableTitle(content.title),
                 toggleWatched: {
                     model.sheetState.close()
-                    Task { await model.setEnabled(seen: !content.seen) }
+                    toggleWatched(content)
                 },
                 toggleFavorite: {
                     model.sheetState.close()

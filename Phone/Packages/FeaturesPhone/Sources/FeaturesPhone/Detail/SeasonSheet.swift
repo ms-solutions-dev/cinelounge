@@ -23,7 +23,9 @@ struct SeasonSheet: View {
                 ChoiceRow(
                     name: season.label,
                     number: season.pending > 0
-                        ? AppLanguageSetting.text("season.open \(season.pending)") : nil,
+                        ? AppLanguageSetting.text("season.open \(season.pending)")
+                        : season.episodes.isEmpty
+                            ? nil : AppLanguageSetting.text("detail.watched.all"),
                     subRow: nil,
                     chosen: season.id == pending
                 ) {

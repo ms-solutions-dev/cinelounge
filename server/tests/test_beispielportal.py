@@ -128,8 +128,8 @@ def test_unbekannter_einstieg_ist_ein_code_kein_satz(portal):
 def test_children_nur_unter_der_serie(portal):
     serie = next(i for i in portal.listing("all").items if i.kind == "series")
     folgen = portal.children(serie)
-    assert len(folgen) == 4
-    assert [e.number for e in folgen] == [1, 2, 3, 4]
+    assert len(folgen) == 3
+    assert [e.number for e in folgen] == [1, 2, 3]
 
     film = next(i for i in portal.listing("films").items if i.kind == "film")
     assert portal.children(film) == []
@@ -153,7 +153,7 @@ def test_untertitel_sind_englisch_benannt(portal):
     `language` / `format` / `address` — not `sprache`/`adresse`. The rename
     to English once produced two truths at exactly this spot.
     """
-    film = next(i for i in portal.listing("films").items if i.title == "Big Buck Bunny")
+    film = next(i for i in portal.search("cosmos"))
     strom = portal.resolve(portal.sources(film)[0])
     assert strom.subtitles
     for u in strom.subtitles:
@@ -163,7 +163,7 @@ def test_untertitel_sind_englisch_benannt(portal):
 def test_ohne_untertitel_kommt_eine_leere_liste(portal):
     # Via the search, not via page one: with four entries per page this title
     # lies on the second, and the test is not meant to rebuild the paging.
-    kurz = portal.search("For Bigger Fun")[0]
+    kurz = portal.search("Tears of Steel")[0]
     strom = portal.resolve(portal.sources(kurz)[0])
     assert strom.subtitles == []
 
@@ -184,8 +184,8 @@ def test_search_findet_ueber_titel_und_beschreibung(portal):
 def test_series_beantwortet_folge_zu_serie(portal):
     serie = next(i for i in portal.listing("all").items if i.kind == "series")
     folge = portal.children(serie)[0]
-    assert portal.series(folge.address) == "Bigger Things"
-    assert portal.series(serie.address) == "Bigger Things"
+    assert portal.series(folge.address) == "Caminandes"
+    assert portal.series(serie.address) == "Caminandes"
     # A film belongs to no series — and that is `None`, not "".
     assert portal.series("film/Sintel") is None
 

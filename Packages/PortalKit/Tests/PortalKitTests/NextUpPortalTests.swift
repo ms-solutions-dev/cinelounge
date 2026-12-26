@@ -117,6 +117,34 @@ struct NextUpPortalTests {
         #expect(due.first?["series"] as? String != nil)
     }
 
+    /// The series carried the mark, its episodes stayed open (AP98).
+    @Test("A series marked as watched marks its episodes and asks for the next one once")
+    func seriesMarksEpisodes() async throws {
+        let (source, wire, _) = try await sourceWithSeries()
+        let seriesID = PortalItemID(portal: "ahorn", key: "ahorn:wellenreiter", address: "w").identifier
+        try await source.setPlayed(true, for: seriesID)
+
+        let seen = reports(wire).filter { $0["watched"] as? Bool == true }
+        #expect(
+            seen.compactMap { $0["key"] as? String } == [
+                "ahorn:wellenreiter-1", "ahorn:wellenreiter-2", "ahorn:wellenreiter",
+            ])
+        #expect(reports(wire).filter { $0["next_up"] as? Bool == true }.count == 1)
+    }
+
+    @Test("An open season takes the mark off the series")
+    func openSeasonClearsSeries() async throws {
+        let (source, wire, episodes) = try await sourceWithSeries()
+        let seriesID = PortalItemID(portal: "ahorn", key: "ahorn:wellenreiter", address: "w").identifier
+        try await source.setPlayed(
+            false, forEpisodes: [episodes[0].id], of: seriesID, container: "staffel")
+        #expect(
+            reports(wire).filter { $0["watched"] as? Bool == false }
+                .compactMap { $0["key"] as? String } == [
+                    "ahorn:wellenreiter-1", "ahorn:wellenreiter",
+                ])
+    }
+
     @Test("Before the end nothing is announced")
     func midwayNothing() async throws {
         let (source, wire, episodes) = try await sourceWithSeries()

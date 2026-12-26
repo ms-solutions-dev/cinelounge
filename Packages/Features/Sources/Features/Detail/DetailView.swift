@@ -197,6 +197,9 @@ public struct DetailView: View {
     /// and do not decide.
     @State private var markingEarlierFor: MediaItem?
 
+    /// Whether "What have you watched?" is open (AP98).
+    @State private var isChoosingWatched = false
+
     /// Whether the series' language choice is currently open.
     @State private var choosingLanguage = false
 
@@ -324,6 +327,7 @@ public struct DetailView: View {
             // to the whole series, and it does not force anything.
             Text(app: model.loadingLanguages ? "detail.languageLoading" : "detail.languageHint")
         }
+        .watchedCover(isPresented: $isChoosingWatched, model: model)
         // **The confirmation for marking several episodes.** On the page's frame
         // and not on the menu: the long-press menu is long closed when answering.
         .confirmationDialog(
@@ -752,7 +756,11 @@ public struct DetailView: View {
                 isOn: model.isWatched,
                 hintKey: model.isWatched ? "detail.markUnwatched" : "common.markWatched"
             ) {
-                Task { await model.toggleWatched() }
+                if model.choosesSeasons {
+                    isChoosingWatched = true
+                } else {
+                    Task { await model.toggleWatched() }
+                }
             }
         }
     }
@@ -1159,24 +1167,37 @@ public struct DetailView: View {
                     Button {
                         Task { await model.selectSeason(season) }
                     } label: {
-                        Text(verbatim: season.title)
-                            .font(TypeLevel.footer.font)
-                            .foregroundStyle(
-                                lit
-                                    ? ColorRole.reason.color
-                                    : (isActive ? ColorRole.text.color : ColorRole.textMatt.color)
-                            )
-                            .padding(.horizontal, 28)
-                            .padding(.vertical, 13)
-                            .background(
-                                lit
-                                    ? ColorRole.text.color
-                                    : (isActive ? Color(palette) : ColorRole.surface.color),
-                                in: Capsule()
-                            )
+                        HStack(spacing: 10) {
+                            if DetailModel.isFinished(season) {
+                                Image(systemName: Glyph.done.pair.outlined)
+                            }
+                            Text(verbatim: season.title)
+                        }
+                        .font(TypeLevel.footer.font)
+                        .foregroundStyle(
+                            lit
+                                ? ColorRole.reason.color
+                                : (isActive ? ColorRole.text.color : ColorRole.textMatt.color)
+                        )
+                        .padding(.horizontal, 28)
+                        .padding(.vertical, 13)
+                        .background(
+                            lit
+                                ? ColorRole.text.color
+                                : (isActive ? Color(palette) : ColorRole.surface.color),
+                            in: Capsule()
+                        )
                     }
                     .bareFocusableButton()
                     .focused($focus, equals: id)
+                    .info(
+                        Text(
+                            verbatim: DetailModel.isFinished(season)
+                                ? season.title + ", "
+                                    + AppLanguageSetting.text("detail.watched.all")
+                                : season.title),
+                        .chosen(isActive)
+                    )
                     // **Entry hits the season you are in.**
                     // See ``seasonScope`` — the reason why this does not work
                     // via `defaultFocus` is stated there.
@@ -1529,6 +1550,19 @@ public struct DetailView: View {
 }
 
 extension View {
+
+    /// "What have you watched?" over the page — a cover and not an overlay, so that tvOS keeps
+    /// the focus and the Menu button inside the window by itself.
+    fileprivate func watchedCover(isPresented: Binding<Bool>, model: DetailModel) -> some View {
+        #if os(tvOS)
+            return fullScreenCover(isPresented: isPresented) {
+                WatchedSheet(model: model) { isPresented.wrappedValue = false }
+                    .presentationBackground(.clear)
+            }
+        #else
+            return self
+        #endif
+    }
 
     /// The trailer in full screen.
     ///

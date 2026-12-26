@@ -304,6 +304,14 @@ actor AggregateSource: ContentSource {
         try await source(forItem: itemID)?.setPlayed(isPlayed, for: itemID)
     }
 
+    func setPlayed(
+        _ isPlayed: Bool, forEpisodes episodes: [String], of series: String,
+        container: String?
+    ) async throws {
+        try await source(forItem: series)?
+            .setPlayed(isPlayed, forEpisodes: episodes, of: series, container: container)
+    }
+
     func setFavorite(_ isFavorite: Bool, for itemID: String) async throws {
         try await source(forItem: itemID)?.setFavorite(isFavorite, for: itemID)
     }

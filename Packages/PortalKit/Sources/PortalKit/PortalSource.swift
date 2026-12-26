@@ -980,7 +980,17 @@ public actor PortalSource: PageSource {
     /// **"Unwatched" also takes the position** — as with the media server (on-device finding
     /// 2026-10-01): "Reset progress" on the detail page goes through this path, and with a
     /// position left over the title stayed started.
+    ///
+    /// **A series passes the mark on to its episodes.** The CL-Server keeps one row per title and
+    /// knows no container: the series carried the mark, its episodes all stayed open.
     public func setPlayed(_ isPlayed: Bool, for itemID: String) async throws {
+        if seenItems[itemID]?.kind == .series {
+            let list = try await episodes(of: itemID)
+            if !list.isEmpty {
+                return try await setPlayed(
+                    isPlayed, forEpisodes: list.map(\.id), of: itemID, container: itemID)
+            }
+        }
         try await notify(itemID) {
             $0.seen = isPlayed
             if !isPlayed { $0.positionSeconds = 0 }
@@ -989,6 +999,35 @@ public actor PortalSource: PageSource {
             await announceNext(after: itemID)
         } else {
             announcedEnds.remove(itemID)
+        }
+    }
+
+    /// Marks episode by episode, and only the last one asks for the next.
+    ///
+    /// One after another: forty reports at once over a thin line end in a timeout. The series
+    /// itself is marked only when it is the container; clearing a season clears its mark too,
+    /// otherwise the tile would keep claiming everything is watched.
+    public func setPlayed(
+        _ isPlayed: Bool, forEpisodes episodes: [String], of series: String,
+        container: String?
+    ) async throws {
+        for itemID in episodes {
+            try await notify(itemID) {
+                $0.seen = isPlayed
+                if !isPlayed { $0.positionSeconds = 0 }
+            }
+        }
+        if series == container || !isPlayed {
+            try await notify(series) { $0.seen = isPlayed }
+        }
+        guard let last = episodes.last else { return }
+        if isPlayed {
+            await announceNext(after: last)
+        } else {
+            for itemID in episodes where announcedEnds.remove(itemID) != nil {
+                guard let next = try? await nextEpisode(after: itemID) else { continue }
+                try? await notify(next.id) { $0.nextUp = false }
+            }
         }
     }
 

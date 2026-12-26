@@ -167,13 +167,35 @@ public actor StateSource<Source: ContentSource>: ContentSource {
     }
 
     /// "Unwatched" also takes the position — as with the media server, see
-    /// ``PortalKit/PortalSource/setPlayed(_:for:)``.
+    /// ``PortalKit/PortalSource/setPlayed(_:for:)``. A series passes the mark on to its
+    /// episodes, for the same reason as there.
     public func setPlayed(_ isPlayed: Bool, for itemID: String) async throws {
+        if books, let list = try? await source.episodes(of: itemID), !list.isEmpty {
+            return try await setPlayed(
+                isPlayed, forEpisodes: list.map(\.id), of: itemID, container: itemID)
+        }
         if books {
             await state.setWatched(isPlayed, for: itemID)
             if !isPlayed { await state.setPosition(0, of: nil, for: itemID) }
         }
         try await source.setPlayed(isPlayed, for: itemID)
+    }
+
+    /// Books every episode **and the series**, so that its tile carries the right mark too.
+    public func setPlayed(
+        _ isPlayed: Bool, forEpisodes episodes: [String], of series: String,
+        container: String?
+    ) async throws {
+        if books {
+            for itemID in episodes {
+                await state.setWatched(isPlayed, for: itemID)
+                if !isPlayed { await state.setPosition(0, of: nil, for: itemID) }
+            }
+            if container == series || !isPlayed {
+                await state.setWatched(isPlayed, for: series)
+            }
+        }
+        try await source.setPlayed(isPlayed, forEpisodes: episodes, of: series, container: container)
     }
 
     public func setFavorite(_ isFavorite: Bool, for itemID: String) async throws {

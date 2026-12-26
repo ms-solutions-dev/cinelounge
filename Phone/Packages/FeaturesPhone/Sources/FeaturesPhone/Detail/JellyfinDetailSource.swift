@@ -106,6 +106,19 @@ public struct JellyfinDetailSource: DetailSource {
         try await source.setPlayed(seen, for: identifier)
     }
 
+    public func set(
+        seen: Bool, forEpisodes episodes: [String], of series: String, container: String?
+    ) async throws {
+        try await source.setPlayed(seen, forEpisodes: episodes, of: series, container: container)
+    }
+
+    public func next(ofSeries identifier: String) async -> TileContent? {
+        guard let episodes = try? await source.episodes(of: identifier) else { return nil }
+        return Self.next(from: episodes).map {
+            TileArtwork.tile($0, source: source, width: width)
+        }
+    }
+
     public func set(favorite: Bool, forItem identifier: String) async throws {
         try await source.setFavorite(favorite, for: identifier)
     }
@@ -187,6 +200,7 @@ public struct JellyfinDetailSource: DetailSource {
                 name: season?.title.nilIfEmpty,
                 description: season?.overview?
                     .trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
+                container: season?.id,
                 episodes: (grouped[number] ?? []).map { episode in
                     EpisodeInfo(
                         id: episode.id,

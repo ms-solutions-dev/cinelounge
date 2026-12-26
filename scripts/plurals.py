@@ -56,6 +56,7 @@ WITHOUT_PLURAL = {
     "childLock.server.upTo %lld": ("de en", "the same age rating, other side"),
     "season.number %lld": ("de en", "ordinal — „Staffel 1“ names, it does not count"),
     "common.seasonEpisode %lld %lld": ("de en", "episode designation „S1 F3“ — ordinals, no noun"),
+    "detail.watched.season %lld": ("de en", "\"Staffel 3\" — an ordinal, not a count."),
     "detail.chapterNumber %lld": ("de en", "ordinal — „Kapitel 1“"),
     "sources.track %lld": ("de en", "ordinal — „Tonspur 1“"),
     "filmography.movies %lld": ("de en", "label with the count behind it: „Filme 12“"),

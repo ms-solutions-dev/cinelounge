@@ -327,4 +327,18 @@ struct StateSourceTests {
             StillLedger.read(from: ledger, forItem: "ben").state.titlePositions["film:42"]?.location
                 == 300)
     }
+
+    /// The series carried the mark, its episodes stayed open (AP98).
+    @Test("A series marked as watched marks its episodes, and one open season takes its mark off")
+    func seriesMarksEpisodes() async throws {
+        let wrapper = StateSource(TestDouble(), ledger: InMemoryStore())
+        try await wrapper.setPlayed(true, for: "serie:1")
+        #expect(try await wrapper.episodes(of: "serie:1").first?.progress?.isWatched == true)
+        #expect(try await wrapper.item(id: "serie:1").progress?.isWatched == true)
+
+        try await wrapper.setPlayed(
+            false, forEpisodes: ["film:47"], of: "serie:1", container: nil)
+        #expect(try await wrapper.episodes(of: "serie:1").first?.progress?.isWatched != true)
+        #expect(try await wrapper.item(id: "serie:1").progress?.isWatched != true)
+    }
 }
